@@ -1,0 +1,99 @@
+// Top bar: one instance per monitor.
+// Left: workspaces + media | Center: clock | Right: resources, tray, status.
+
+import QtQuick
+import Quickshell
+import qs.services
+import qs.components
+import qs.modules.media
+
+Variants {
+    model: Quickshell.screens
+
+    PanelWindow {
+        id: bar
+        required property var modelData
+        screen: modelData
+
+        anchors {
+            top: true
+            left: true
+            right: true
+        }
+        implicitHeight: Theme.barHeight
+        color: "transparent"
+
+        MediaPopup {
+            id: mediaPopup
+            open: MediaService.popupOn === bar.modelData.name
+            barWindow: bar
+            anchorItem: mediaIsland
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.background
+            Behavior on color {
+                ColorAnimation {
+                    duration: Theme.colorAnimMs
+                }
+            }
+
+            Row {
+                anchors.left: parent.left
+                anchors.leftMargin: 6
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+
+                BarIsland {
+                    Workspaces {
+                        anchors.verticalCenter: parent.verticalCenter
+                        monitorName: bar.modelData.name
+                    }
+                }
+                BarIsland {
+                    id: mediaIsland
+                    visible: media.active
+                    Media {
+                        id: media
+                        anchors.verticalCenter: parent.verticalCenter
+                        onToggled: MediaService.togglePopup(bar.modelData.name)
+                    }
+                }
+            }
+
+            BarIsland {
+                anchors.centerIn: parent
+                Clock {
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+
+            Row {
+                anchors.right: parent.right
+                anchors.rightMargin: 6
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+
+                BarIsland {
+                    Resources {
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+                BarIsland {
+                    visible: tray.hasItems
+                    Tray {
+                        id: tray
+                        anchors.verticalCenter: parent.verticalCenter
+                        barWindow: bar
+                    }
+                }
+                BarIsland {
+                    StatusIcons {
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+            }
+        }
+    }
+}
