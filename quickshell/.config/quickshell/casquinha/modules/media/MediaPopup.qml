@@ -462,7 +462,7 @@ PopupWindow {
                         size: 18
                         color: Qt.alpha(Theme.text, 0.8)
                     }
-                    QsSlider {
+                    LineSlider {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 100
                         fillColor: pal.accent

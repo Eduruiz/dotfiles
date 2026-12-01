@@ -14,6 +14,7 @@ import qs.modules.bar
 import qs.modules.launcher
 import qs.modules.notifications
 import qs.modules.osd
+import qs.modules.clipboard
 
 ShellRoot {
     // Services that must exist from startup (QML singletons are created on
@@ -30,6 +31,7 @@ ShellRoot {
     AppDrawer {}
     NotificationOverlay {}
     OsdOverlay {}
+    ClipboardPanel {}
 
     // qs -c casquinha ipc call media toggle
     IpcHandler {
@@ -72,6 +74,38 @@ ShellRoot {
             Settings.set("osd.style", style);
             Settings.set("osd.position", position);
             OsdService.show("volume");
+        }
+    }
+
+    // Super+V: hl.dsp.global("casquinha:clipboard") / qs -c casquinha ipc call clipboard toggle
+    GlobalShortcut {
+        appid: "casquinha"
+        name: "clipboard"
+        description: "Toggle clipboard history"
+        onPressed: ShellState.toggleClipboard()
+    }
+    IpcHandler {
+        target: "clipboard"
+        function toggle(): void {
+            ShellState.toggleClipboard();
+        }
+    }
+
+    // Super+N: hl.dsp.global("casquinha:quicksettings") / qs -c casquinha ipc call quicksettings toggle
+    GlobalShortcut {
+        appid: "casquinha"
+        name: "quicksettings"
+        description: "Toggle quick settings"
+        onPressed: ShellState.toggleQuickSettings(Hyprland.focusedMonitor?.name ?? "")
+    }
+    IpcHandler {
+        target: "quicksettings"
+        function toggle(): void {
+            ShellState.toggleQuickSettings(Hyprland.focusedMonitor?.name ?? "");
+        }
+        // page: home | bluetooth | wifi | sound
+        function open(page: string): void {
+            ShellState.openQuickSettings(Hyprland.focusedMonitor?.name ?? "", page);
         }
     }
 }

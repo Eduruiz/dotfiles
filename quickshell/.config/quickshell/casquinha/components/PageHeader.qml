@@ -14,7 +14,7 @@ RowLayout {
     property string subtitle: ""
     property string icon: ""
     property color iconColor: Theme.accentColor
-    property bool showBack: false
+    property bool showBack: true
 
     readonly property int boxSize: Theme.fontSizeIconSmall * 2
 
@@ -23,8 +23,14 @@ RowLayout {
     Layout.fillWidth: true
     spacing: Theme.spacing
 
-    // casquinha: no back button (no subpage navigation); `showBack` kept for
-    // compatibility with ported callers.
+    // casquinha: own back button (lyne's BackButton needs QtQuick.Controls).
+    IconButton {
+        visible: root.showBack
+        icon: "arrow_back"
+        size: root.boxSize
+        onClicked: root.backClicked()
+    }
+
     Rectangle {
         visible: root.icon !== ""
         implicitWidth: root.boxSize

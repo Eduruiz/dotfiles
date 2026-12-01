@@ -1,70 +1,229 @@
-// Simple slider (0–1): track + fill + knob.
-// Emits moved(v) on click/drag; `value` is controlled from outside.
-
+// Ported from lyne-dots (https://github.com/caioax/lyne-dots, GPL-3.0), adapted for casquinha.
+pragma ComponentBehavior: Bound
 import QtQuick
 import qs.services
+import QtQuick.Layouts
 
 Item {
     id: root
+
+    // --- Properties ---
     property real value: 0
-    property bool enabled: true
-    property color fillColor: Theme.primary
-    property int thickness: 4
-    signal moved(real v)
+    property real from: 0
+    property real to: 1
+    // Wheel step
+    property real stepSize: (to - from) * 0.05
+    property string icon: ""
+    property bool showPercentage: true
+    property color fillColor: Theme.accentColor
+    // Off where the slider sits in a scrolling page (Settings): the wheel
+    // scrolls the page instead of changing the value
+    property bool wheelEnabled: true
 
-    implicitHeight: 16
-    implicitWidth: 120
+    // SIGNALS
+    signal moved(real newValue)
+    signal iconClicked
 
-    readonly property real shown: drag.pressed ? drag.dragValue : Math.max(0, Math.min(1, value))
+    readonly property int size: Theme.fontSizeIconSmall * 2
+    readonly property int trackHeight: size - Theme.spacing
+    readonly property int innerRadius: Math.round(Theme.padding / 3)
 
-    Rectangle {
-        id: track
-        anchors.verticalCenter: parent.verticalCenter
-        width: parent.width
-        height: root.thickness
-        radius: height / 2
-        color: Theme.outline
+    // Component size
+    implicitHeight: size
+    Layout.fillWidth: true
 
+    RowLayout {
+        anchors.fill: parent
+        spacing: Theme.spacing
+
+        // --- THE ICON BUTTON ---
         Rectangle {
-            width: parent.width * root.shown
-            height: parent.height
-            radius: parent.radius
-            color: root.fillColor
-        }
-    }
+            id: iconBtn
 
-    Rectangle {
-        visible: root.enabled
-        x: root.shown * (root.width - width)
-        anchors.verticalCenter: parent.verticalCenter
-        width: drag.containsMouse || drag.pressed ? 14 : 10
-        height: width
-        radius: width / 2
-        color: root.fillColor
-        Behavior on width {
-            NumberAnimation {
-                duration: 120
+            visible: root.icon !== ""
+
+            // Set the size: full component height and width equal to height (square)
+            Layout.fillHeight: true
+            Layout.preferredWidth: height
+
+            radius: Theme.radiusLarge
+
+            // Color changes on hover (button feedback)
+            color: iconMouse.containsMouse ? Theme.surface2Color : Theme.surface1Color
+
+            Behavior on color {
+                enabled: !Theme.themeTransitioning
+                ColorAnimation {
+                    duration: Theme.animDurationShort
+                }
+            }
+
+            // Icon
+            Text {
+                anchors.centerIn: parent
+                text: root.icon
+                font.family: Theme.fontIcon
+                font.pixelSize: Theme.fontSizeLarge
+                font.bold: true
+                color: Theme.textColor
+
+                scale: iconMouse.pressed ? 0.8 : 1.0
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: Theme.animDurationShort
+                    }
+                }
+            }
+
+            MouseArea {
+                id: iconMouse
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                hoverEnabled: true
+                onClicked: root.iconClicked()
             }
         }
-    }
 
-    MouseArea {
-        id: drag
-        anchors.fill: parent
-        anchors.margins: -4
-        enabled: root.enabled
-        hoverEnabled: true
-        cursorShape: root.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-        property real dragValue: 0
+        // THE SLIDER BAR
+        Item {
+            id: sliderContainer
 
-        function valueAt(x) {
-            return Math.max(0, Math.min(1, (x - 4) / root.width));
+            // Layout magic: Takes up all remaining width
+            Layout.fillWidth: true
+            Layout.preferredHeight: parent.height - Theme.padding
+
+            readonly property real handleGap: Math.round(Theme.padding * 2 / 3)
+            // Clamped: the value can sit outside the range (volume set elsewhere)
+            readonly property real visualPos: Math.max(0, Math.min(1, (root.value - root.from) / (root.to - root.from)))
+            // Only value changes animate: sizes follow the layout at once, or
+            // a resize (the Quick Settings monitor chip growing) restarts the
+            // animations every frame and the bars lag behind
+            // casquinha: explicit animation (a Behavior on a custom property
+            // crashes the Quickshell/Qt build from the repos).
+            property real shownPos: 0
+            Component.onCompleted: shownPos = visualPos
+            onVisualPosChanged: {
+                posAnim.to = visualPos;
+                posAnim.restart();
+            }
+            NumberAnimation {
+                id: posAnim
+                target: sliderContainer
+                property: "shownPos"
+                duration: Theme.animDurationShort
+                easing.type: Easing.OutQuad
+            }
+
+            // Inner container for the scale animation
+            Item {
+                anchors.fill: parent
+                scale: sliderMouse.pressed ? 0.98 : 1.0
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: Theme.animDurationShort
+                        easing.type: Easing.OutQuad
+                    }
+                }
+
+                // Fill
+                Rectangle {
+                    id: fill
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.left: parent.left
+
+                    width: Math.max(0, (sliderContainer.shownPos * parent.width) - sliderContainer.handleGap)
+                    height: root.trackHeight
+                    color: root.fillColor
+
+                    topLeftRadius: Theme.radius
+                    bottomLeftRadius: Theme.radius
+                    topRightRadius: root.innerRadius
+                    bottomRightRadius: root.innerRadius
+                }
+
+                // Remaining
+                Rectangle {
+                    id: remainingBar
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.right: parent.right
+
+                    width: Math.max(0, ((1 - sliderContainer.shownPos) * parent.width) - sliderContainer.handleGap)
+                    height: root.trackHeight
+                    color: Theme.surface2Color
+
+                    topLeftRadius: root.innerRadius
+                    bottomLeftRadius: root.innerRadius
+                    topRightRadius: Theme.radius
+                    bottomRightRadius: Theme.radius
+                }
+
+                // Handle
+                Rectangle {
+                    id: handle
+                    width: 3.5
+                    height: parent.height
+                    radius: root.innerRadius
+                    color: root.fillColor
+
+                    x: (sliderContainer.shownPos * parent.width) - (width / 2)
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    opacity: sliderMouse.containsMouse || sliderMouse.pressed ? 1.0 : 0.8
+                }
+            }
+
+            // MouseArea
+            MouseArea {
+                id: sliderMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+
+                function updateFromMouse(mouseX) {
+                    let percent = mouseX / width;
+                    percent = Math.max(0, Math.min(1, percent));
+                    let val = root.from + (root.to - root.from) * percent;
+                    root.moved(val);
+                }
+
+                onPressed: mouse => updateFromMouse(mouse.x)
+                onPositionChanged: mouse => {
+                    if (pressed)
+                        updateFromMouse(mouse.x);
+                }
+
+                onWheel: wheel => {
+                    if (!root.wheelEnabled) {
+                        wheel.accepted = false;
+                        return;
+                    }
+                    let step = root.stepSize;
+                    if (wheel.angleDelta.y > 0)
+                        root.moved(Math.min(root.to, root.value + step));
+                    else
+                        root.moved(Math.max(root.from, root.value - step));
+                }
+            }
         }
-        onPressed: mouse => dragValue = valueAt(mouse.x)
-        onPositionChanged: mouse => {
-            if (pressed)
-                dragValue = valueAt(mouse.x);
+
+        // Value, fixed width so the track doesn't move while it changes
+        Text {
+            visible: root.showPercentage
+            Layout.preferredWidth: valueMetrics.width
+            horizontalAlignment: Text.AlignRight
+            text: Math.round(sliderContainer.visualPos * 100) + "%"
+            font.family: Theme.font
+            font.pixelSize: Theme.fontSizeSmall
+            font.bold: true
+            color: Theme.subtextColor
+
+            TextMetrics {
+                id: valueMetrics
+                font.family: Theme.font
+                font.pixelSize: Theme.fontSizeSmall
+                font.bold: true
+                text: "100%"
+            }
         }
-        onReleased: root.moved(dragValue)
     }
 }

@@ -7,6 +7,7 @@ import qs.services
 import qs.components
 import qs.modules.media
 import qs.modules.notifications
+import qs.modules.quicksettings
 
 Variants {
     model: Quickshell.screens
@@ -23,6 +24,11 @@ Variants {
         }
         implicitHeight: Theme.barHeight
         color: "transparent"
+
+        QuickSettingsPanel {
+            screen: bar.modelData
+            screenName: bar.modelData.name
+        }
 
         NotificationCenter {
             barWindow: bar
@@ -96,8 +102,10 @@ Variants {
                     }
                 }
                 BarIsland {
+                    id: statusIsland
                     StatusIcons {
                         anchors.verticalCenter: parent.verticalCenter
+                        onOpenRequested: ShellState.toggleQuickSettings(bar.modelData.name)
                     }
                     NotificationButton {
                         id: bell

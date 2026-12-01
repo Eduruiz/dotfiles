@@ -12,12 +12,38 @@ Singleton {
     property string handoffText: ""
 
     function toggleLauncher() {
+        clipboardOpen = false;
         launcherMode = launcherMode === "" ? "quick" : "";
     }
 
     function openDrawer(text) {
         handoffText = text ?? "";
         launcherMode = "drawer";
+    }
+
+    // Clipboard history panel (Super+V).
+    property bool clipboardOpen: false
+
+    function toggleClipboard() {
+        clipboardOpen = !clipboardOpen;
+        if (clipboardOpen)
+            launcherMode = "";
+    }
+
+    // Monitor where the quick settings popup is open ("" = closed).
+    property string quickSettingsScreen: ""
+
+    // Page the quick settings opens on ("home", "bluetooth", "wifi", "sound").
+    property string quickSettingsPage: "home"
+
+    function openQuickSettings(screenName, page) {
+        quickSettingsPage = page || "home";
+        quickSettingsScreen = screenName;
+    }
+
+    function toggleQuickSettings(screenName) {
+        quickSettingsPage = "home";
+        quickSettingsScreen = quickSettingsScreen === screenName ? "" : screenName;
     }
 
     function closeLauncher() {
