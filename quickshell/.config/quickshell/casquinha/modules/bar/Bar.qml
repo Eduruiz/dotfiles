@@ -6,6 +6,7 @@ import Quickshell
 import qs.services
 import qs.components
 import qs.modules.media
+import qs.modules.notifications
 
 Variants {
     model: Quickshell.screens
@@ -22,6 +23,12 @@ Variants {
         }
         implicitHeight: Theme.barHeight
         color: "transparent"
+
+        NotificationCenter {
+            barWindow: bar
+            anchorItem: bell
+            screenName: bar.modelData.name
+        }
 
         MediaPopup {
             id: mediaPopup
@@ -91,6 +98,11 @@ Variants {
                 BarIsland {
                     StatusIcons {
                         anchors.verticalCenter: parent.verticalCenter
+                    }
+                    NotificationButton {
+                        id: bell
+                        anchors.verticalCenter: parent.verticalCenter
+                        barWindow: bar
                     }
                 }
             }

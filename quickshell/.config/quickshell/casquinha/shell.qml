@@ -12,11 +12,13 @@ import Quickshell.Hyprland
 import qs.services
 import qs.modules.bar
 import qs.modules.launcher
+import qs.modules.notifications
 
 ShellRoot {
     Bar {}
     QuickLauncher {}
     AppDrawer {}
+    NotificationOverlay {}
 
     // qs -c casquinha ipc call media toggle
     IpcHandler {

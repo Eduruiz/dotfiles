@@ -55,6 +55,44 @@ Singleton {
     readonly property int fontSize: 15
     readonly property int iconSize: 20
 
+    // ---- lyne-dots token names (used by modules ported from lyne) ----
+    // Mapped onto casquinha's palette/fonts so ported code follows the theme.
+    readonly property color accentColor: primary
+    readonly property color subtextColor: textMuted
+    readonly property color textColor: text
+    readonly property color errorColor: error
+    readonly property color textReverseColor: onPrimary
+    readonly property color cardColor: surfaceHigh
+    readonly property color surface1Color: surface
+    readonly property color surface2Color: surfaceHigh
+    readonly property color surface3Color: Qt.lighter(surfaceHigh, 1.25)
+    readonly property color backgroundTransparentColor: Qt.alpha(background, 0.94)
+    readonly property string font: fontText
+    readonly property int padding: 6
+    readonly property int radiusLarge: 16
+    readonly property int fontSizeSmall: fontSize - 3
+    readonly property int fontSizeNormal: fontSize - 1
+    readonly property int fontSizeLarge: fontSize + 2
+    readonly property int fontSizeIcon: 22
+    readonly property int fontSizeIconSmall: 16
+    readonly property int animDurationShort: 100
+    readonly property int animDuration: 200
+    readonly property int animDurationLong: 400
+    readonly property bool themeTransitioning: false
+    readonly property bool shadowEnabled: true
+    readonly property int shadowBlur: 18
+    readonly property int shadowOffset: 4
+    readonly property color shadowColor: Qt.alpha("black", 0.45)
+    readonly property real shadowPad: shadowEnabled ? shadowBlur + shadowOffset : 0
+    readonly property bool barOnBottom: false
+    readonly property int barReservedHeight: barHeight
+    readonly property bool barShowNotifications: true
+    readonly property int notifWidth: 380
+    readonly property int notifImageSize: 42
+    readonly property int notifTimeout: 6000
+    readonly property int notifSpacing: 10
+    readonly property int notifMaxPopups: 4
+
     FileView {
         id: colorsFile
         path: root.colorsPath
