@@ -10,6 +10,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import qs.services
+import qs.modules.background
 import qs.modules.bar
 import qs.modules.launcher
 import qs.modules.notifications
@@ -26,6 +27,7 @@ ShellRoot {
         void NotificationService.count;
     }
 
+    Background {}
     Bar {}
     QuickLauncher {}
     AppDrawer {}
@@ -107,5 +109,21 @@ ShellRoot {
         function open(page: string): void {
             ShellState.openQuickSettings(Hyprland.focusedMonitor?.name ?? "", page);
         }
+    }
+
+    // Super+M: hl.dsp.global("casquinha:media")
+    GlobalShortcut {
+        appid: "casquinha"
+        name: "media"
+        description: "Toggle media player"
+        onPressed: MediaService.togglePopup(Hyprland.focusedMonitor?.name ?? "")
+    }
+
+    // Super+N: hl.dsp.global("casquinha:notifications")
+    GlobalShortcut {
+        appid: "casquinha"
+        name: "notifications"
+        description: "Toggle notification history"
+        onPressed: NotificationService.toggleHistory(Hyprland.focusedMonitor?.name ?? "")
     }
 }
