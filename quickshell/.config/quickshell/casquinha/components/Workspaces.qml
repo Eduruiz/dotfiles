@@ -22,15 +22,6 @@ Row {
         return Hyprland.workspaces.values.find(w => w.id === id) ?? null;
     }
 
-    // appId (e.g. "kitty", "com.google.Chrome") → icon path, or "" if not found.
-    function iconFor(appId) {
-        if (!appId)
-            return "";
-        const entry = DesktopEntries.heuristicLookup(appId);
-        const name = entry?.icon || appId;
-        return Quickshell.iconPath(name, true);
-    }
-
     Repeater {
         model: root.count
 
@@ -86,7 +77,8 @@ Row {
                         id: win
                         required property var modelData
                         readonly property string appId: modelData?.wayland?.appId ?? modelData?.lastIpcObject?.class ?? ""
-                        readonly property string iconPath: root.iconFor(appId)
+                        // `revision` re-reads the cache when the app list snapshot changes.
+                        readonly property string iconPath: (AppsService.revision, AppsService.iconForAppId(appId))
                         width: ws.iconSize
                         height: ws.iconSize
 
