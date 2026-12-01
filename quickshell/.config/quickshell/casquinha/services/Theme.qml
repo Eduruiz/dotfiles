@@ -64,6 +64,15 @@ Singleton {
     readonly property color textReverseColor: onPrimary
     readonly property color cardColor: surfaceHigh
     readonly property color surface1Color: surface
+    readonly property color backgroundColor: background
+    readonly property color mutedColor: outline
+    readonly property color warningColor: pick("tertiary", "#e0af68")
+    readonly property int fontSizeIconLarge: 28
+    readonly property real animPopupFromScale: 0.92
+    readonly property int animPopupEasing: Easing.OutExpo
+    // Bar shape as lyne sees it: full-width bar (islands drawn inside it).
+    readonly property bool barIslands: false
+    readonly property bool barFloating: false
     readonly property color surface2Color: surfaceHigh
     readonly property color surface3Color: Qt.lighter(surfaceHigh, 1.25)
     readonly property color backgroundTransparentColor: Qt.alpha(background, 0.94)
@@ -89,9 +98,25 @@ Singleton {
     readonly property bool barShowNotifications: true
     readonly property int notifWidth: 380
     readonly property int notifImageSize: 42
-    readonly property int notifTimeout: 6000
+    readonly property int notifTimeout: Settings.get("notifications.timeout", 6000)
     readonly property int notifSpacing: 10
-    readonly property int notifMaxPopups: 4
+    readonly property int notifMaxPopups: Settings.get("notifications.maxPopups", 4)
+    // OSD / brightness / audio settings (lyne-dots names)
+    readonly property string osdStyle: Settings.get("osd.style", "attached") // pill | vertical | card | attached
+    readonly property string osdPosition: Settings.get("osd.position", "bar") // per style, see OsdService.positions
+    readonly property string osdMonitor: "focused"
+    readonly property int osdTimeout: Settings.get("osd.timeout", 1500)
+    readonly property string osdTrigger: Settings.get("osd.trigger", "any") // "any" change, or only "shortcuts"
+    readonly property bool osdInteractive: true
+    readonly property bool osdMic: Settings.get("osd.mic", true)
+    readonly property bool osdDevice: Settings.get("osd.device", true)
+    readonly property bool osdLayout: false
+    readonly property bool osdTiling: false
+    readonly property string brightnessTarget: "focused"
+    readonly property real brightnessStep: Settings.get("brightness.step", 5) / 100
+    readonly property bool brightnessDdc: Settings.get("brightness.ddc", true)
+    readonly property int brightnessPollInterval: 0
+    readonly property real audioMaxVolume: Settings.get("audio.maxVolume", 150) / 100
 
     FileView {
         id: colorsFile
