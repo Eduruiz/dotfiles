@@ -88,7 +88,7 @@ export PATH="$PATH":/home/eduruiz/.bin
 # export MANPATH="/usr/local/man:$MANPATH"
 
 source $ZSH/oh-my-zsh.sh
-source /usr/share/nvm/init-nvm.sh
+eval "$(mise activate zsh)"
 
 # You may need to manually set your language environment
 # export LANG=en_US.UTF-8
@@ -171,7 +171,7 @@ alias config="/usr/bin/git --git-dir=$HOME/.cfg/ --work-tree=$HOME"
 export PATH="$HOME/.yarn/bin:$HOME/.config/yarn/global/node_modules/.bin:$PATH"
 # Secrets from keyring (store with: echo -n "value" | secret-tool store --label="NTFY Topic" service ntfy key topic)
 export NTFY_TOPIC=$(secret-tool lookup service ntfy key topic)
-source /usr/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme
+source "${ZSH_CUSTOM:-$ZSH/custom}/themes/powerlevel10k/powerlevel10k.zsh-theme"
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
