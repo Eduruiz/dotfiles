@@ -17,8 +17,47 @@ Item {
 
     required property string key
     property bool expanded: false
+    // Keyboard selection (history): highlighted, and which chip Enter presses
+    property bool selected: false
+    property int chipIndex: -1
 
     signal actionTriggered
+    // The reply field gave the keyboard back (Esc)
+    signal replyLeft
+
+    onSelectedChanged: if (!selected)
+        chipIndex = -1
+    onExpandedChanged: if (!expanded)
+        chipIndex = -1
+
+    // Enter: the highlighted chip, else the app's default action
+    function activate(): void {
+        const n = live ?? newest;
+        if (!n)
+            return;
+        if (chipIndex >= 0 && chipIndex < actions.length)
+            n.invokeAction(actions[chipIndex]);
+        else
+            n.activate();
+        actionTriggered();
+    }
+
+    // Tab / Shift+Tab: cycles the chips (opening the conversation)
+    function cycleChip(step: int): void {
+        if (actions.length === 0)
+            return;
+        expanded = true;
+        chipIndex = chipIndex < 0 ? (step > 0 ? 0 : actions.length - 1) : (chipIndex + step + actions.length) % actions.length;
+    }
+
+    // R: opens the conversation and puts the keyboard in the reply field
+    function focusReply(): bool {
+        if (!(live?.hasInlineReply ?? false))
+            return false;
+        expanded = true;
+        reply.input.forceActiveFocus();
+        return true;
+    }
 
     // Newest first
     readonly property var notifs: NotificationService.conversationOf(key)
@@ -59,7 +98,9 @@ Item {
         anchors.margins: -Theme.padding
         radius: Theme.radius
         color: Theme.surface1Color
-        opacity: hover.hovered ? 0.6 : 0
+        opacity: hover.hovered || root.selected ? 0.6 : 0
+        border.width: root.selected ? 1 : 0
+        border.color: Qt.alpha(Theme.accentColor, 0.5)
 
         Behavior on opacity {
             NumberAnimation {
@@ -140,7 +181,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         icon: "close"
                         danger: true
-                        visible: hover.hovered
+                        visible: hover.hovered || root.selected
                         onClicked: NotificationService.dismissConversation(root.key)
                     }
                 }
@@ -171,12 +212,15 @@ Item {
                     notif: root.live ?? root.newest
                     includeDefault: true
                     compact: true
+                    highlighted: root.chipIndex
                     onTriggered: root.actionTriggered()
                 }
             }
 
             NotificationReply {
+                id: reply
                 visible: root.expanded && (root.live?.hasInlineReply ?? false)
+                onEscapePressed: root.replyLeft()
                 width: texts.width
                 placeholder: root.live?.inlineReplyPlaceholder || "Reply"
                 onSubmitted: text => {

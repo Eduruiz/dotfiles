@@ -50,6 +50,63 @@ PanelWindow {
             go(ShellState.quickSettingsPage || "home");
     }
 
+    // ---------------------------------------------------------------- keyboard
+    // Arrows/hjkl/Tab walk the focus chain of the current page (tiles,
+    // sliders, buttons, device rows); each control takes Enter/Space itself
+    // (sliders also ←/→). Esc goes back a page, or closes. On home: W Wi-Fi,
+    // B Bluetooth, S Sound, D do not disturb, M microphone.
+
+    readonly property var slots: [homeLoader, btLoader, wifiLoader, passLoader, soundLoader]
+    readonly property Item currentPage: slots.find(x => x.name === page)?.item ?? null
+
+    function inCurrentPage(item: Item): bool {
+        for (let p = item; p; p = p.parent)
+            if (p === currentPage)
+                return true;
+        return false;
+    }
+
+    // Next/previous focusable control inside the current page
+    function moveFocus(forward: bool): void {
+        let item = card.Window.activeFocusItem;
+        if (!item || !inCurrentPage(item))
+            item = currentPage;
+        for (let i = 0; i < 200 && item; i++) {
+            item = item.nextItemInFocusChain(forward);
+            if (item && inCurrentPage(item) && item.visible && item.enabled) {
+                item.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
+                return;
+            }
+        }
+    }
+
+    // The page's first control, once the page is in place
+    function focusFirst(): void {
+        card.forceActiveFocus();
+        moveFocus(true);
+    }
+    Timer {
+        id: focusTimer
+        interval: 60
+        onTriggered: win.focusFirst()
+    }
+    onPageChanged: if (shown)
+        focusTimer.restart()
+    Connections {
+        target: win
+        function onShownChanged() {
+            if (win.shown)
+                focusTimer.restart();
+        }
+    }
+
+    function back(): void {
+        if (page === "home")
+            ShellState.quickSettingsScreen = "";
+        else
+            go(page === "wifiPassword" ? "wifi" : "home");
+    }
+
     anchors {
         top: true
         right: true
@@ -78,6 +135,58 @@ PanelWindow {
 
     Rectangle {
         id: card
+
+        // Keys the focused control didn't take land here
+        Keys.onPressed: event => {
+            switch (event.key) {
+            case Qt.Key_Escape:
+                win.back();
+                break;
+            case Qt.Key_Down:
+            case Qt.Key_J:
+            case Qt.Key_Right:
+            case Qt.Key_L:
+            case Qt.Key_Tab:
+                win.moveFocus(true);
+                break;
+            case Qt.Key_Up:
+            case Qt.Key_K:
+            case Qt.Key_Left:
+            case Qt.Key_H:
+            case Qt.Key_Backtab:
+                win.moveFocus(false);
+                break;
+            case Qt.Key_W:
+                if (win.page !== "home")
+                    return;
+                win.go("wifi");
+                break;
+            case Qt.Key_B:
+                if (win.page !== "home")
+                    return;
+                win.go("bluetooth");
+                break;
+            case Qt.Key_S:
+                if (win.page !== "home")
+                    return;
+                win.go("sound");
+                break;
+            case Qt.Key_D:
+                if (win.page !== "home")
+                    return;
+                NotificationService.toggleDnd();
+                break;
+            case Qt.Key_M:
+                if (win.page !== "home")
+                    return;
+                AudioService.toggleSourceMute();
+                break;
+            default:
+                return;
+            }
+            event.accepted = true;
+        }
+
         x: win.pad
         y: win.pad + (win.shown ? 0 : -12)
         width: win.cardWidth
@@ -258,6 +367,27 @@ PanelWindow {
                 icon: BrightnessService.iconFor(BrightnessService.current?.brightness ?? 0)
                 value: BrightnessService.current?.brightness ?? 0
                 onMoved: v => BrightnessService.current?.set(v)
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                spacing: 12
+                KeyHint {
+                    keys: "↑↓ jk"
+                    label: "Move"
+                }
+                KeyHint {
+                    keys: "Space ⏎"
+                    label: "Toggle / open"
+                }
+                KeyHint {
+                    keys: "W B S"
+                    label: "Wi-Fi · BT · Sound"
+                }
+                KeyHint {
+                    keys: "D M"
+                    label: "DND · Mic"
+                }
             }
         }
     }

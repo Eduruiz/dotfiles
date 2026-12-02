@@ -15,6 +15,8 @@ RowLayout {
     required property var notif
     property bool includeDefault: false
     property bool compact: false
+    // Keyboard: index of the chip Enter would press (-1 = none)
+    property int highlighted: -1
 
     // notif is null for a moment while a dismissed conversation leaves
     readonly property var actions: (includeDefault ? root.notif?.listedActions : root.notif?.buttonActions) ?? []
@@ -31,6 +33,7 @@ RowLayout {
             id: pill
 
             required property var modelData
+            required property int index
             readonly property string iconSource: root.notif?.hasActionIcons ? Quickshell.iconPath(modelData.identifier, true) : ""
 
             Layout.fillWidth: !root.compact
@@ -38,6 +41,8 @@ RowLayout {
             implicitHeight: Theme.fontSizeSmall + Theme.padding * 3
             radius: Theme.radius
             color: pillMouse.containsMouse ? Theme.surface2Color : Theme.surface1Color
+            border.width: root.highlighted === index ? 2 : 0
+            border.color: Theme.accentColor
 
             Behavior on color {
                 enabled: !Theme.themeTransitioning

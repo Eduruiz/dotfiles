@@ -6,6 +6,9 @@
 // - audio visualizer (cava) at the bottom while playing
 // - animated wavy progress
 // - open/close animation (slide + scale + fade)
+//
+// Keyboard: Space play/pause, ←/→ (h/l) seek 5 s (Shift: 30 s), ↑/↓ (k/j)
+// volume, N/P next/previous, S shuffle, R repeat, Tab next player, Esc close.
 
 import QtQuick
 import QtQuick.Layouts
@@ -110,6 +113,69 @@ PopupWindow {
         }
     }
 
+    // ---- Keyboard ----
+    function handleKey(event) {
+        const p = player;
+        const key = ({
+                [Qt.Key_H]: Qt.Key_Left,
+                [Qt.Key_J]: Qt.Key_Down,
+                [Qt.Key_K]: Qt.Key_Up,
+                [Qt.Key_L]: Qt.Key_Right
+            })[event.key] ?? event.key;
+        const step = (event.modifiers & Qt.ShiftModifier) ? 30 : 5;
+        switch (key) {
+        case Qt.Key_Escape:
+            MediaService.popupOn = "";
+            break;
+        case Qt.Key_Space:
+            if (p?.canTogglePlaying)
+                p.togglePlaying();
+            break;
+        case Qt.Key_Left:
+        case Qt.Key_Right:
+            if (p?.canSeek && p.lengthSupported) {
+                const to = p.position + (key === Qt.Key_Right ? step : -step);
+                p.position = Math.max(0, Math.min(p.length - 1, to));
+            }
+            break;
+        case Qt.Key_Up:
+        case Qt.Key_Down:
+            if (MediaService.volumeAvailable)
+                MediaService.setVolume(Math.max(0, Math.min(1, MediaService.volume + (key === Qt.Key_Up ? 0.05 : -0.05))));
+            break;
+        case Qt.Key_N:
+            if (p?.canGoNext)
+                p.next();
+            break;
+        case Qt.Key_P:
+            if (p?.canGoPrevious)
+                p.previous();
+            break;
+        case Qt.Key_S:
+            if (p?.shuffleSupported)
+                p.shuffle = !p.shuffle;
+            break;
+        case Qt.Key_R:
+            if (p?.loopSupported)
+                p.loopState = p.loopState === MprisLoopState.None ? MprisLoopState.Playlist : p.loopState === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None;
+            break;
+        case Qt.Key_Tab:
+        case Qt.Key_Backtab:
+            {
+                const list = MediaService.players;
+                if (list.length > 1) {
+                    const i = list.indexOf(p);
+                    const d = key === Qt.Key_Tab ? 1 : -1;
+                    MediaService.select(list[(i + d + list.length) % list.length]);
+                }
+            }
+            break;
+        default:
+            return;
+        }
+        event.accepted = true;
+    }
+
     // ---- Visualizer only while open and playing ----
     readonly property bool wantCava: shown && (player?.isPlaying ?? false)
     property bool holdingCava: false
@@ -142,6 +208,9 @@ PopupWindow {
         color: pal.tint
         border.color: Qt.alpha(pal.accent, 0.25)
         border.width: 1
+
+        focus: popup.shown
+        Keys.onPressed: event => popup.handleKey(event)
 
         // Enter/exit animation
         opacity: popup.shown ? 1 : 0
@@ -475,6 +544,44 @@ PopupWindow {
                         fillColor: pal.accent
                         value: MediaService.volume
                         onMoved: v => MediaService.setVolume(v)
+                    }
+                }
+            }
+
+            // ---- Key hints (quiet, over the visualizer) ----
+            Row {
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 14
+                opacity: 0.75
+
+                Repeater {
+                    model: [["Space", "Play"], ["←→ hl", "Seek"], ["↑↓ kj", "Volume"], ["N P", "Next/prev"], ["S R", "Shuffle/repeat"]].concat(MediaService.players.length > 1 ? [["Tab", "Player"]] : [])
+                    Row {
+                        required property var modelData
+                        spacing: 5
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: keyLabel.implicitWidth + 10
+                            height: keyLabel.implicitHeight + 4
+                            radius: 6
+                            color: Qt.alpha(pal.accent, 0.16)
+                            Text {
+                                id: keyLabel
+                                anchors.centerIn: parent
+                                text: parent.parent.modelData[0]
+                                color: pal.accent
+                                font.family: Theme.fontText
+                                font.pixelSize: Theme.fontSize - 5
+                                font.weight: Font.Bold
+                            }
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: parent.modelData[1]
+                            color: Qt.alpha(Theme.text, 0.7)
+                            font.family: Theme.fontText
+                            font.pixelSize: Theme.fontSize - 5
+                        }
                     }
                 }
             }

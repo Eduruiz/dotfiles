@@ -14,7 +14,37 @@ Item {
     // 0 = no limit
     property real maxHeight: 0
 
+    // Keyboard selection (from NotificationHistory)
+    property string selectedKey: ""
+
     signal actionTriggered
+    signal replyLeft
+
+    // The selected conversation, for the history's keyboard handling
+    function selectedConversation(): var {
+        for (let i = 0; i < cardRepeater.count; i++) {
+            const c = cardRepeater.itemAt(i);
+            if (c && c.modelData === selectedKey)
+                return c.conversation;
+        }
+        return null;
+    }
+
+    // Brings the selected card into view (now and after it grows)
+    function revealSelected(): void {
+        for (let i = 0; i < cardRepeater.count; i++) {
+            const c = cardRepeater.itemAt(i);
+            if (c && c.modelData === selectedKey) {
+                const top = c.y, bottom = c.y + c.height;
+                if (top < flick.contentY)
+                    flick.contentY = top;
+                else if (bottom > flick.contentY + flick.height)
+                    flick.contentY = Math.min(bottom - flick.height, flick.contentHeight - flick.height);
+                return;
+            }
+        }
+    }
+    onSelectedKeyChanged: revealSelected()
 
     // Room inside each card, as a Card has
     readonly property int inset: Theme.padding * 2
@@ -32,6 +62,12 @@ Item {
             if (target)
                 flick.contentY = Math.max(0, Math.min(target.y, flick.contentHeight - flick.height));
         }
+    }
+
+    Timer {
+        id: revealLater
+        interval: Theme.animDuration + 20
+        onTriggered: root.revealSelected()
     }
 
     Flickable {
@@ -53,6 +89,7 @@ Item {
             spacing: Theme.spacing
 
             Repeater {
+                id: cardRepeater
                 model: ScriptModel {
                     values: NotificationService.conversationKeys
                 }
@@ -61,6 +98,7 @@ Item {
                     id: card
 
                     required property string modelData
+                    readonly property alias conversation: conversation
 
                     // Opened on this conversation: expand it and bring it
                     // into view once it has grown
@@ -93,7 +131,12 @@ Item {
                         y: root.inset
                         width: parent.width - root.inset * 2
                         key: card.modelData
+                        selected: card.modelData === root.selectedKey
                         onActionTriggered: root.actionTriggered()
+                        onReplyLeft: root.replyLeft()
+                        // Growing (expanded by keyboard) may push it out of view
+                        onImplicitHeightChanged: if (selected)
+                            revealLater.restart()
                     }
                 }
             }

@@ -31,6 +31,13 @@ Rectangle {
 
     readonly property color fg: active ? Theme.onPrimary : Theme.text
 
+    // Keyboard: Space toggles, Enter opens the page (toggles when there's none)
+    activeFocusOnTab: enabled
+    Keys.onSpacePressed: root.toggled()
+    Keys.onReturnPressed: root.hasPage ? root.pageRequested() : root.toggled()
+    Keys.onEnterPressed: root.hasPage ? root.pageRequested() : root.toggled()
+    FocusRing {}
+
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: 14

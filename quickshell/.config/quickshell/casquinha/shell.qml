@@ -118,7 +118,7 @@ ShellRoot {
         }
     }
 
-    // Super+N: hl.dsp.global("casquinha:quicksettings") / qs -c casquinha ipc call quicksettings toggle
+    // Super+,: hl.dsp.global("casquinha:quicksettings") / qs -c casquinha ipc call quicksettings toggle
     GlobalShortcut {
         appid: "casquinha"
         name: "quicksettings"

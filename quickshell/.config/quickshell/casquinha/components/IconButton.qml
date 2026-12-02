@@ -46,4 +46,14 @@ Rectangle {
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
     }
+
+    // Keyboard: in the focus chain of keyboard-driven panels; Enter/Space click
+    activeFocusOnTab: enabled && visible
+    Keys.onReturnPressed: if (root.enabled)
+        root.clicked()
+    Keys.onEnterPressed: if (root.enabled)
+        root.clicked()
+    Keys.onSpacePressed: if (root.enabled)
+        root.clicked()
+    FocusRing {}
 }

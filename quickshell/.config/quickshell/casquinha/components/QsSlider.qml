@@ -32,6 +32,24 @@ Item {
     implicitHeight: size
     Layout.fillWidth: true
 
+    // Keyboard: ←/→ (h/l) step the value, Enter/Space/M the icon (mute)
+    activeFocusOnTab: visible
+    Keys.onPressed: event => {
+        const k = event.key;
+        if (k === Qt.Key_Left || k === Qt.Key_H || k === Qt.Key_Right || k === Qt.Key_L) {
+            const up = k === Qt.Key_Right || k === Qt.Key_L;
+            root.moved(Math.max(root.from, Math.min(root.to, root.value + (up ? root.stepSize : -root.stepSize))));
+        } else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space || k === Qt.Key_M) {
+            root.iconClicked();
+        } else {
+            return;
+        }
+        event.accepted = true;
+    }
+    FocusRing {
+        baseRadius: Theme.radiusLarge
+    }
+
     RowLayout {
         anchors.fill: parent
         spacing: Theme.spacing

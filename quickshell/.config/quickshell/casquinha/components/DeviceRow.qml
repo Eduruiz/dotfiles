@@ -39,7 +39,9 @@ Item {
         anchors.rightMargin: -Theme.padding
         radius: Theme.radiusLarge
         color: Theme.surface1Color
-        opacity: mouseArea.containsMouse || menuButton.hovered || menu.opened ? 1 : 0
+        opacity: mouseArea.containsMouse || menuButton.hovered || menu.opened || root.activeFocus ? 1 : 0
+        border.width: root.activeFocus ? 2 : 0
+        border.color: Theme.primary
 
         Behavior on opacity {
             NumberAnimation {
@@ -55,6 +57,12 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
     }
+
+    // Keyboard: Enter/Space do what a click does
+    activeFocusOnTab: visible
+    Keys.onReturnPressed: root.clicked()
+    Keys.onEnterPressed: root.clicked()
+    Keys.onSpacePressed: root.clicked()
 
     RowLayout {
         anchors.fill: parent

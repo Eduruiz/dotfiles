@@ -81,6 +81,17 @@ PopupWindow {
             anchors.margins: 16
             availableHeight: (popup.barWindow?.screen?.height ?? 1080) * 0.75
             onCloseWindow: NotificationService.closeHistory()
+            focus: popup.shown
+        }
+
+        Connections {
+            target: popup
+            function onShownChanged() {
+                if (popup.shown) {
+                    history.resetSelection();
+                    history.forceActiveFocus();
+                }
+            }
         }
     }
 }
