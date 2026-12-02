@@ -172,6 +172,8 @@ Singleton {
             applyKittyTheme();
         if (root.applyNeovim)
             writeNeovimPalette();
+        else
+            removeNeovimPalette();
         if (root.applyGtk)
             applyGtkColors();
     }
@@ -222,12 +224,25 @@ Singleton {
         Quickshell.execDetached(["sh", "-c", '[ -f "$2" ] && mv -f "$2" "$1" && pkill -USR1 -x kitty; true', "sh", root.kittyTheme, root.kittyBackup]);
     }
 
+    // Neovim: the user's tokyonight config reads this file (on_colors) when it
+    // exists. Running instances reload their colorscheme through their server
+    // socket. With theme.applyNeovim off the file is removed (plain tokyonight).
     function writeNeovimPalette(): void {
-        writer.write(root.nvimPalette, JSON.stringify({
+        const t = root.terminal ?? {};
+        const data = {
             palette: root.palette,
-            terminal: root.terminal
-        }, null, 2) + "\n", "", "");
+            terminal: t,
+            background: t.backgrounds?.[root.terminalBackground] ?? t.background ?? root.palette.background
+        };
+        writer.write(root.nvimPalette, JSON.stringify(data, null, 2) + "\n", "", root.nvimReloadCmd);
     }
+
+    function removeNeovimPalette(): void {
+        Quickshell.execDetached(["sh", "-c", 'rm -f "$1"; ' + root.nvimReloadCmd, "sh", root.nvimPalette]);
+    }
+
+    // Re-runs `colorscheme <current>` in every running Neovim (lyne's approach).
+    readonly property string nvimReloadCmd: 'for s in "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/nvim.*.0; do [ -S "$s" ] && nvim --server "$s" --remote-send "<Cmd>lua if vim.g.colors_name then vim.cmd.colorscheme(vim.g.colors_name) end<CR>" >/dev/null 2>&1 & done; wait'
 
     function applyGtkColors(): void {
         const p = root.palette;

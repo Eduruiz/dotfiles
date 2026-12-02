@@ -830,16 +830,71 @@ require("lazy").setup({
       signature = { enabled = true },
     },
   },
-  -- TokyoNight theme with custom configuration
+  -- TokyoNight theme with custom configuration.
+  -- casquinha (Quickshell shell) can recolor it: when ~/.cache/casquinha/nvim.json
+  -- exists (theme.applyNeovim on), its palette replaces tokyonight's base colors,
+  -- keeping the tokyonight style and the customizations below. No file = plain
+  -- tokyonight. The shell re-runs :colorscheme in open instances on theme change.
   {
     "folke/tokyonight.nvim",
     lazy = false,
     priority = 1000,
     opts = {
+      cache = false, -- the palette can change at runtime
       styles = {
         comments = { italic = false },
       },
       on_colors = function(colors)
+        local ok, data = pcall(function()
+          local f = io.open(vim.fn.expand("~/.cache/casquinha/nvim.json"), "r")
+          if not f then return nil end
+          local text = f:read("*a")
+          f:close()
+          return vim.json.decode(text)
+        end)
+        if ok and data and data.palette and data.terminal then
+          local p, t = data.palette, data.terminal
+          local bg = data.background or p.background
+          colors.bg = bg
+          colors.bg_dark = p.background
+          colors.bg_dark1 = p.background
+          colors.bg_float = p.background
+          colors.bg_popup = p.background
+          colors.bg_sidebar = p.background
+          colors.bg_statusline = p.background
+          colors.bg_highlight = p.surface1
+          colors.bg_visual = t.selectionBackground or p.surface2
+          colors.border = p.surface3
+          colors.border_highlight = p.accent
+          colors.fg = p.text
+          colors.fg_dark = p.subtext
+          colors.fg_float = p.text
+          colors.fg_sidebar = p.subtext
+          colors.fg_gutter = p.surface3
+          colors.dark3 = p.surface3
+          colors.dark5 = p.muted
+          colors.comment = p.muted
+          colors.blue = p.accent
+          colors.blue0 = p.surface2
+          colors.blue1 = t.color6
+          colors.blue2 = t.color14
+          colors.blue5 = t.color12
+          colors.blue6 = t.color14
+          colors.blue7 = p.surface2
+          colors.cyan = t.color6
+          colors.teal = t.color14
+          colors.green = t.color2
+          colors.green1 = t.color10
+          colors.green2 = t.color2
+          colors.red = t.color1
+          colors.red1 = t.color9
+          colors.yellow = t.color3
+          colors.orange = t.color16 or t.color11
+          colors.magenta = t.color5
+          colors.magenta2 = t.color13
+          colors.purple = t.color13
+          colors.terminal_black = t.color8
+        end
         colors.gitSigns = {
           add = colors.teal,
           change = colors.purple,
@@ -848,7 +903,8 @@ require("lazy").setup({
       end,
       on_highlights = function(hl, c)
         local util = require("tokyonight.util")
-        local prompt = "#2d3149"
+        -- Derived from the palette so it follows casquinha themes (was #2d3149).
+        local prompt = util.blend(c.bg_highlight, 0.6, c.bg_dark)
 
         -- Your custom highlighting
         hl.BufferlineInactive = { bg = c.bg_dark }
