@@ -84,11 +84,18 @@ hl.bind("SUPER + mouse_up",   hl.dsp.focus({workspace = "e-1"}))
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(),   {mouse = true})
 hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), {mouse = true})
 
--- Move workspace to next monitor
-hl.bind("SUPER + X", hl.dsp.exec_cmd("hyprctl dispatch movecurrentworkspacetomonitor +1"))
+-- Move current workspace to next monitor
+hl.bind("SUPER + X", function()
+    local m = hl.get_active_monitor()
+    if not m then return end
+    local target = (m.name == "DP-1") and "HDMI-A-2" or "DP-1"
+    hl.dispatch(hl.dsp.workspace.move({monitor = target}))
+end)
+
+
 
 -- Screenshot
-hl.bind("SUPER + SHIFT + P", hl.dsp.exec_cmd("grim -g \"$(slurp)\" - | swappy -f -"))
+hl.bind("SUPER + SHIFT + P", hl.dsp.global("casquinha:screenshot"), { description = "Utilities: Screenshot" })
 
 -- Clipboard
 hl.bind("SUPER + C", hl.dsp.exec_cmd("cliphist list | wofi --dmenu | cliphist decode | wl-copy"))
@@ -131,3 +138,79 @@ hl.bind("SUPER + T", function()
     end
     hl.dispatch(hl.dsp.workspace.toggle_special("dropinterm"))
 end)
+
+-- Launcher: Super alone (press and release) opens it; Super + key does not.
+-- Opens the casquinha quick launcher (was ii search). Native release bind:
+-- Hyprland cancels it when another key is pressed in between.
+hl.unbind("SUPER + SUPER_L")
+hl.unbind("SUPER + SUPER_R")
+hl.bind("SUPER + SUPER_L", hl.dsp.global("casquinha:launcher"), { release = true, description = "Shell: Toggle search" })
+hl.bind("SUPER + SUPER_R", hl.dsp.global("casquinha:launcher"), { release = true })
+
+-- Clipboard history: casquinha (was ii's overview clipboard / fuzzel fallback).
+hl.unbind("SUPER + V")
+hl.bind("SUPER + V", hl.dsp.global("casquinha:clipboard"), { description = "Shell: Clipboard history" })
+
+-- casquinha replaces ii's right sidebar (Super+N: notifications) and media controls.
+hl.unbind("SUPER + N")
+hl.bind("SUPER + N", hl.dsp.global("casquinha:notifications"), { description = "Shell: Notifications" })
+hl.unbind("SUPER + M")
+hl.bind("SUPER + M", hl.dsp.global("casquinha:media"), { description = "Shell: Media player" })
+
+-- Overview (hyprland-scroll-overview plugin) on every monitor.
+hl.unbind("SUPER + Tab")
+hl.bind("SUPER + Tab", function()
+    hl.plugin.scrolloverview.overview("toggle all")
+end, { description = "Shell: Overview" })
+
+-- Overview keys (only while it is open). Defining this submap replaces the
+-- plugin's built-in navigation and suspends normal binds, so everything used
+-- inside the overview is declared here.
+hl.define_submap("scrolloverview", function()
+    local nav = hl.plugin.scrolloverview.navigate
+    hl.bind("SUPER + H", nav("left"))
+    hl.bind("SUPER + L", nav("right"))
+    hl.bind("SUPER + K", nav("up"))
+    hl.bind("SUPER + J", nav("down"))
+    hl.bind("left", nav("left"))
+    hl.bind("right", nav("right"))
+    hl.bind("up", nav("up"))
+    hl.bind("down", nav("down"))
+    hl.bind("return", hl.plugin.scrolloverview.overview("select"))
+    hl.bind("escape", hl.plugin.scrolloverview.overview("off"))
+    hl.bind("SUPER + Tab", hl.plugin.scrolloverview.overview("off"))
+    hl.bind("mouse:272", function()
+        hl.plugin.scrolloverview.overview("select")
+        hl.plugin.scrolloverview.window("select")
+        hl.plugin.scrolloverview.overview("off")
+    end, { mouse = true })
+    hl.bind("mouse:274", hl.plugin.scrolloverview.window("close"), { mouse = true })
+end)
+
+-- Session menu: casquinha (was ii's session screen / wlogout fallback).
+hl.unbind("CTRL + ALT + Delete")
+hl.bind("CTRL + ALT + Delete", hl.dsp.global("casquinha:session"), { description = "Shell: Session menu" })
+
+-- Screenshot / OCR: casquinha (lyne's screenshot module). Replaces ii's
+-- region screenshot/OCR and end4's fallbacks (Super+Shift+X was bound twice).
+hl.unbind("SUPER + SHIFT + S")
+hl.bind("SUPER + SHIFT + S", hl.dsp.global("casquinha:screenshot"), { description = "Utilities: Screenshot" })
+hl.unbind("SUPER + SHIFT + X")
+hl.bind("SUPER + SHIFT + X", hl.dsp.global("casquinha:ocr"), { description = "Utilities: Copy text from screen (OCR)" })
+-- Google Lens dropped (decision 2026-12-01).
+hl.unbind("SUPER + SHIFT + A")
+
+-- Screen recording: casquinha + gpu-screen-recorder (replaces ii's record.sh).
+-- Pressing any of them again stops the recording (or click the bar indicator).
+hl.unbind("SUPER + SHIFT + R")
+hl.bind("SUPER + SHIFT + R", hl.dsp.global("casquinha:recordRegion"), { locked = true, description = "Utilities: Record region" })
+hl.unbind("SUPER + ALT + R")
+hl.bind("SUPER + ALT + R", hl.dsp.global("casquinha:recordRegion"), { locked = true })
+hl.unbind("CTRL + ALT + R")
+hl.bind("CTRL + ALT + R", hl.dsp.global("casquinha:recordScreen"), { locked = true, description = "Utilities: Record screen" })
+hl.unbind("SUPER + SHIFT + ALT + R")
+hl.bind("SUPER + SHIFT + ALT + R", hl.dsp.global("casquinha:recordScreenAudio"), { locked = true, description = "Utilities: Record screen with audio" })
+
+-- Emoji picker: casquinha launcher "." mode (was end4's fuzzel-emoji.sh).
+hl.unbind("SUPER + Period")
+hl.bind("SUPER + Period", hl.dsp.global("casquinha:emoji"), { description = "Utilities: Emoji picker" })

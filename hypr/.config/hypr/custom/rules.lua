@@ -35,3 +35,12 @@ hl.window_rule({
 
 -- Workspace rules
 hl.workspace_rule({workspace = 8, layout = "scrolling"})
+
+-- casquinha: its overlays animate themselves; Hyprland's layer animation on top
+-- makes them look stuck/transparent while opening.
+hl.layer_rule({ match = { namespace = "casquinha-.*" }, no_anim = true })
+
+-- satty (screenshot editor): floating, centered, comfortable size.
+hl.window_rule({ match = { class = "^(com.gabm.satty)$" }, float = true })
+hl.window_rule({ match = { class = "^(com.gabm.satty)$" }, size = { 1400, 860 } })
+hl.window_rule({ match = { class = "^(com.gabm.satty)$" }, center = true })
