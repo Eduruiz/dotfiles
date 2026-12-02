@@ -18,6 +18,7 @@ import qs.modules.osd
 import qs.modules.clipboard
 import qs.modules.session
 import qs.modules.screenshot
+import qs.modules.settings
 
 ShellRoot {
     // The wallpaper comes up first; everything else loads in the background
@@ -115,6 +116,30 @@ ShellRoot {
         target: "clipboard"
         function toggle(): void {
             ShellState.toggleClipboard();
+        }
+    }
+
+    // Settings window, created only while open
+    Loader {
+        active: ShellState.settingsOpen
+        sourceComponent: SettingsWindow {}
+    }
+
+    // Super+C: hl.dsp.global("casquinha:settings") / qs -c casquinha ipc call settings toggle
+    GlobalShortcut {
+        appid: "casquinha"
+        name: "settings"
+        description: "Toggle the settings window"
+        onPressed: ShellState.toggleSettings("")
+    }
+    IpcHandler {
+        target: "settings"
+        function toggle(): void {
+            ShellState.toggleSettings("");
+        }
+        // page: appearance | login
+        function open(page: string): void {
+            ShellState.toggleSettings(page);
         }
     }
 

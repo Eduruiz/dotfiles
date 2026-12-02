@@ -41,6 +41,10 @@ hl.window_rule({ match = { class = "^(casquinha-updates)$" }, suppress_event = "
 hl.window_rule({ match = { class = "^(casquinha-updates)$" }, size = "monitor_w-360 monitor_h-400" })
 hl.window_rule({ match = { class = "^(casquinha-updates)$" }, center = true })
 
+-- casquinha Settings: floats at the size it asks for, centered
+hl.window_rule({ match = { class = "^(org\\.quickshell)$", title = "^(casquinha Settings)$" }, float = true })
+hl.window_rule({ match = { class = "^(org\\.quickshell)$", title = "^(casquinha Settings)$" }, center = true })
+
 -- Picture-in-picture: small, pinned, bottom right
 local pip = "^([Pp]icture[-\\s]?[Ii]n[-\\s]?[Pp]icture)(.*)$"
 hl.window_rule({ match = { title = pip }, float = true })

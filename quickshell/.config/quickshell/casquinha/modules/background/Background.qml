@@ -1,6 +1,6 @@
 // Desktop wallpaper: one background layer per monitor.
-// Path from ThemeService.wallpaper (settings `wallpaper.path`); a new one
-// cross-fades in.
+// Path from ThemeService.wallpaper (settings `wallpaper.path`), fitted by
+// WallpaperService.fill; a new one cross-fades in.
 
 import QtQuick
 import Quickshell
@@ -32,14 +32,38 @@ Scope {
             WlrLayershell.namespace: "casquinha-background"
             color: "black"
 
-            // Two images: the new one fades in over the old one.
-            property bool showA: true
+            // Two images: the new one loads in the hidden slot, then fades in
+            // over the old one; the old slot is emptied after the fade, so a
+            // reload (fit change) never brings back the previous wallpaper.
+            property bool showA: false
+            property Image pending: null
+            readonly property Image shown: showA ? a : b
 
             function show(src) {
-                if (src === "" || src === (showA ? a.source.toString() : b.source.toString()).replace("file://", ""))
+                if (src === "")
+                    return;
+                const url = "file://" + src;
+                if (!pending && shown.source.toString() === url)
                     return;
                 const next = showA ? b : a;
-                next.source = "file://" + src;
+                pending = next;
+                if (next.source.toString() === url && next.status === Image.Ready)
+                    finish();
+                else
+                    next.source = url;
+            }
+
+            function finish() {
+                showA = pending === a;
+                pending = null;
+                clearOld.restart();
+            }
+
+            Timer {
+                id: clearOld
+                interval: 700
+                onTriggered: if (!win.pending)
+                    (win.showA ? b : a).source = ""
             }
 
             Connections {
@@ -53,39 +77,41 @@ Scope {
             Image {
                 id: a
                 anchors.fill: parent
-                fillMode: Image.PreserveAspectCrop
+                fillMode: WallpaperService.fillMode(WallpaperService.fill)
                 asynchronous: true
                 cache: false
-                sourceSize.width: win.width
-                sourceSize.height: win.height
+                // Keeps the picture while a fit change reloads it
+                retainWhileLoading: true
+                // "center" shows the image at its own size
+                sourceSize: WallpaperService.fill === "center" ? undefined : Qt.size(win.width, win.height)
+                // The first one fades in from black too (at login)
+                opacity: win.showA ? 1 : 0
                 Behavior on opacity {
                     NumberAnimation {
                         duration: 600
                         easing.type: Easing.InOutQuad
                     }
                 }
-                // Waits for the image so the first one fades in too (from black, at login)
-                opacity: win.showA && status === Image.Ready ? 1 : 0
-                onStatusChanged: if (status === Image.Ready && !win.showA)
-                    win.showA = true
+                onStatusChanged: if (status === Image.Ready && win.pending === a)
+                    win.finish()
             }
             Image {
                 id: b
                 anchors.fill: parent
-                fillMode: Image.PreserveAspectCrop
+                fillMode: WallpaperService.fillMode(WallpaperService.fill)
                 asynchronous: true
                 cache: false
-                sourceSize.width: win.width
-                sourceSize.height: win.height
+                retainWhileLoading: true
+                sourceSize: WallpaperService.fill === "center" ? undefined : Qt.size(win.width, win.height)
+                opacity: win.showA ? 0 : 1
                 Behavior on opacity {
                     NumberAnimation {
                         duration: 600
                         easing.type: Easing.InOutQuad
                     }
                 }
-                opacity: !win.showA && status === Image.Ready ? 1 : 0
-                onStatusChanged: if (status === Image.Ready && win.showA)
-                    win.showA = false
+                onStatusChanged: if (status === Image.Ready && win.pending === b)
+                    win.finish()
             }
         }
     }

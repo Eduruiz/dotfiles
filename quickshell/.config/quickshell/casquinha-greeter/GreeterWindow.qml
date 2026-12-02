@@ -45,11 +45,15 @@ PanelWindow {
         Image {
             anchors.fill: parent
             source: win.greeter.wallpaper
-            fillMode: Image.PreserveAspectCrop
+            // casquinha's wallpaper.fill (cover | contain | stretch | center)
+            fillMode: ({
+                    contain: Image.PreserveAspectFit,
+                    stretch: Image.Stretch,
+                    center: Image.Pad
+                })[win.greeter.data.fill ?? ""] ?? Image.PreserveAspectCrop
             asynchronous: true
             cache: false
-            sourceSize.width: win.width
-            sourceSize.height: win.height
+            sourceSize: win.greeter.data.fill === "center" ? undefined : Qt.size(win.width, win.height)
             opacity: status === Image.Ready ? 1 : 0
             Behavior on opacity {
                 NumberAnimation {

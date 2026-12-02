@@ -28,6 +28,7 @@ hl.bind("SUPER + V", shell("clipboard"), { description = "Shell: Clipboard histo
 hl.bind("SUPER + Period", shell("emoji"), { description = "Shell: Emoji picker" })
 hl.bind("SUPER + N", shell("notifications"), { description = "Shell: Notifications" })
 hl.bind("SUPER + Comma", shell("quicksettings"), { description = "Shell: Quick settings" })
+hl.bind("SUPER + C", shell("settings"), { description = "Shell: Settings" })
 hl.bind("SUPER + M", shell("media"), { description = "Shell: Media player" })
 hl.bind("SUPER + U", shell("updates"), { description = "Shell: Updates" })
 hl.bind("CTRL + ALT + Delete", shell("session"), { description = "Shell: Session menu" })

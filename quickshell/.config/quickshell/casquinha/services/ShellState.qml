@@ -75,6 +75,16 @@ Singleton {
         quickSettingsScreen = quickSettingsScreen === screenName ? "" : screenName;
     }
 
+    // Settings window (Super+C): open, and the page it shows
+    property bool settingsOpen: false
+    property string settingsPage: "appearance"
+
+    function toggleSettings(page) {
+        if (page)
+            settingsPage = page;
+        settingsOpen = !settingsOpen || !!page;
+    }
+
     function closeLauncher() {
         launcherMode = "";
     }

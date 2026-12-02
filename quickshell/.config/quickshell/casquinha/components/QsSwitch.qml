@@ -52,4 +52,12 @@ Switch {
 
     // Remove the default text so it doesn't interfere with the layout
     contentItem: Item {}
+
+    // Keyboard: Space (built in) or Enter toggles
+    Keys.onReturnPressed: toggle(), toggled()
+    Keys.onEnterPressed: toggle(), toggled()
+    FocusRing {
+        shown: root.activeFocus
+        baseRadius: Theme.radiusLarge
+    }
 }

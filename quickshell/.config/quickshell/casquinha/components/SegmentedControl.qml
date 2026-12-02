@@ -36,6 +36,20 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: Theme.fontSizeIconSmall * 2
+
+    // Keyboard: ←/→ (h/l) pick the option next to the current one
+    activeFocusOnTab: visible
+    Keys.onPressed: event => {
+        const k = event.key;
+        const step = (k === Qt.Key_Left || k === Qt.Key_H) ? -1 : (k === Qt.Key_Right || k === Qt.Key_L) ? 1 : 0;
+        if (step === 0)
+            return;
+        const i = Math.max(0, Math.min(root.options.length - 1, root.currentIndex + step));
+        if (i !== root.currentIndex)
+            root.selected(i);
+        event.accepted = true;
+    }
+    FocusRing {}
     radius: Theme.radiusLarge
     color: Theme.surface1Color
 
@@ -46,7 +60,7 @@ Rectangle {
         width: root.segmentWidth
         height: root.height - Theme.padding
         radius: Theme.radius
-        color: Theme.accentColor
+        color: Qt.alpha(Theme.accentColor, 0.3)
 
         Behavior on x {
             NumberAnimation {
@@ -84,7 +98,7 @@ Rectangle {
                         text: segment.modelData.icon ?? ""
                         font.family: Theme.fontIcon
                         font.pixelSize: Theme.fontSizeNormal
-                        color: segment.active ? Theme.textReverseColor : Theme.subtextColor
+                        color: segment.active ? Theme.accentColor : Theme.subtextColor
                     }
 
                     // Long labels (translations) end in … instead of
@@ -96,7 +110,7 @@ Rectangle {
                         font.family: Theme.font
                         font.pixelSize: Theme.fontSizeSmall
                         font.bold: segment.active
-                        color: segment.active ? Theme.textReverseColor : segmentMouse.containsMouse ? Theme.textColor : Theme.subtextColor
+                        color: segment.active ? Theme.accentColor : segmentMouse.containsMouse ? Theme.textColor : Theme.subtextColor
 
                         Behavior on color {
                             enabled: !Theme.themeTransitioning

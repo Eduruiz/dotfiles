@@ -30,6 +30,7 @@ Singleton {
     readonly property var data: ({
             user: Quickshell.env("USER"),
             monitor: root.monitor,
+            fill: WallpaperService.fill,
             palette: ThemeService.palette,
             weather: WeatherService._coords ? {
                 lat: WeatherService._coords.lat,
