@@ -66,6 +66,7 @@ Singleton {
     readonly property color backgroundColor: background
     readonly property color mutedColor: outline
     readonly property color warningColor: pick("warning", "#e0af68")
+    readonly property color successColor: pick("success", "#9ece6a")
     readonly property int fontSizeIconLarge: 28
     readonly property real animPopupFromScale: 0.92
     readonly property int animPopupEasing: Easing.OutExpo

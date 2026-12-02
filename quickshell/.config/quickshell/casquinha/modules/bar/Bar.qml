@@ -8,6 +8,7 @@ import qs.components
 import qs.modules.media
 import qs.modules.notifications
 import qs.modules.quicksettings
+import qs.modules.weather
 
 Variants {
     model: Quickshell.screens
@@ -34,6 +35,12 @@ Variants {
             barWindow: bar
             anchorItem: bell
             screenName: bar.modelData.name
+        }
+
+        WeatherPopup {
+            open: WeatherService.popupOn === bar.modelData.name
+            barWindow: bar
+            anchorItem: clockIsland
         }
 
         MediaPopup {
@@ -76,9 +83,14 @@ Variants {
             }
 
             BarIsland {
+                id: clockIsland
                 anchors.centerIn: parent
                 Clock {
                     anchors.verticalCenter: parent.verticalCenter
+                }
+                WeatherButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    onToggled: WeatherService.togglePopup(bar.modelData.name)
                 }
             }
 
