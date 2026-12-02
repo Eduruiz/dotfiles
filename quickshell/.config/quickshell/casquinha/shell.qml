@@ -28,6 +28,7 @@ ShellRoot {
         void OsdService.shown;
         void NotificationService.count;
         void PowerService.actions;
+        void RecordService.recording;
     }
 
     Background {}
@@ -180,6 +181,42 @@ ShellRoot {
         }
         function ocr(): void {
             screenshot.startCaptureWith("ocr");
+        }
+    }
+
+    // Screen recording (gpu-screen-recorder). Any of these stops a recording in progress.
+    // Super+Shift+R region · Ctrl+Alt+R screen · Super+Shift+Alt+R screen with audio
+    GlobalShortcut {
+        appid: "casquinha"
+        name: "recordRegion"
+        description: "Record a region (toggle)"
+        onPressed: RecordService.toggle("region", false)
+    }
+    GlobalShortcut {
+        appid: "casquinha"
+        name: "recordScreen"
+        description: "Record the focused screen (toggle)"
+        onPressed: RecordService.toggle("screen", false)
+    }
+    GlobalShortcut {
+        appid: "casquinha"
+        name: "recordScreenAudio"
+        description: "Record the focused screen with audio (toggle)"
+        onPressed: RecordService.toggle("screen", true)
+    }
+    IpcHandler {
+        target: "record"
+        function region(): void {
+            RecordService.toggle("region", false);
+        }
+        function screen(): void {
+            RecordService.toggle("screen", false);
+        }
+        function screenAudio(): void {
+            RecordService.toggle("screen", true);
+        }
+        function stop(): void {
+            RecordService.stop();
         }
     }
 }

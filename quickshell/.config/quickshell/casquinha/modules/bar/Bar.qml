@@ -89,6 +89,12 @@ Variants {
                 spacing: 6
 
                 BarIsland {
+                    visible: RecordService.recording
+                    RecordIndicator {
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+                BarIsland {
                     Resources {
                         anchors.verticalCenter: parent.verticalCenter
                     }
