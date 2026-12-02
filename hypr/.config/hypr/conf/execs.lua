@@ -1,0 +1,27 @@
+-- Autostart.
+
+hl.on("hyprland.start", function()
+    -- Session plumbing
+    hl.exec_cmd("dbus-update-activation-environment --all")
+    hl.exec_cmd("sleep 1 && dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
+    hl.exec_cmd("gnome-keyring-daemon --start --components=secrets")
+    hl.exec_cmd("systemctl --user start hyprpolkitagent")
+    hl.exec_cmd("hypridle")
+    hl.exec_cmd("hyprctl setcursor Bibata-Modern-Classic 24")
+
+    -- Clipboard history (read by casquinha)
+    hl.exec_cmd("wl-paste --type text --watch cliphist store")
+    hl.exec_cmd("wl-paste --type image --watch cliphist store")
+
+    -- Input method
+    hl.exec_cmd("fcitx5 -d --replace")
+
+    -- Shell
+    hl.exec_cmd("qs -n -c casquinha -d")
+
+    -- Plugins built with hyprpm (scrolloverview)
+    hl.exec_cmd("hyprpm reload")
+
+    -- Apps
+    hl.exec_cmd("dropbox")
+end)
