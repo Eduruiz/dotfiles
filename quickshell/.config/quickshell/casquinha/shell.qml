@@ -137,7 +137,7 @@ ShellRoot {
         function toggle(): void {
             ShellState.toggleSettings("");
         }
-        // page: appearance | login
+        // page: appearance | login | notifications | weather | capture | system
         function open(page: string): void {
             ShellState.toggleSettings(page);
         }

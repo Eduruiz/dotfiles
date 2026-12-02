@@ -30,11 +30,35 @@ FloatingWindow {
             id: "login",
             label: "Login screen",
             icon: "login"
+        },
+        {
+            id: "notifications",
+            label: "Notifications & OSD",
+            icon: "notifications"
+        },
+        {
+            id: "weather",
+            label: "Weather",
+            icon: "partly_cloudy_day"
+        },
+        {
+            id: "capture",
+            label: "Capture",
+            icon: "screenshot_region"
+        },
+        {
+            id: "system",
+            label: "System",
+            icon: "tune"
         }
     ]
     readonly property var pageComponents: ({
             appearance: appearancePage,
-            login: loginPage
+            login: loginPage,
+            notifications: notificationsPage,
+            weather: weatherPage,
+            capture: capturePage,
+            system: systemPage
         })
 
     // Hyprland's rule matches this title
@@ -78,6 +102,16 @@ FloatingWindow {
     function focusContent(): void {
         pageHolder.forceActiveFocus();
         moveFocus(pageHolder, true);
+    }
+
+    // A page opened from outside (IPC, a click) moves the sidebar focus too
+    Connections {
+        target: ShellState
+        function onSettingsPageChanged() {
+            const item = root.Window.activeFocusItem;
+            if (!item || !win.isInside(item, pageHolder))
+                win.focusSidebar();
+        }
     }
 
     // Keeps the focused control in view while walking a long page
@@ -278,5 +312,21 @@ FloatingWindow {
     Component {
         id: loginPage
         LoginPage {}
+    }
+    Component {
+        id: notificationsPage
+        NotificationsPage {}
+    }
+    Component {
+        id: weatherPage
+        WeatherPage {}
+    }
+    Component {
+        id: capturePage
+        CapturePage {}
+    }
+    Component {
+        id: systemPage
+        SystemPage {}
     }
 }
