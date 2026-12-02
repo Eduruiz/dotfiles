@@ -219,4 +219,12 @@ ShellRoot {
             RecordService.stop();
         }
     }
+
+    // Super+.: hl.dsp.global("casquinha:emoji") — launcher in emoji mode
+    GlobalShortcut {
+        appid: "casquinha"
+        name: "emoji"
+        description: "Emoji picker"
+        onPressed: ShellState.openLauncherWith(".")
+    }
 }

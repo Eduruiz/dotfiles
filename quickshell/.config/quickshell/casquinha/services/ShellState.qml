@@ -22,7 +22,19 @@ Singleton {
     // Search text handed from the quick launcher to the drawer.
     property string handoffText: ""
 
+    // Text the quick launcher opens with (e.g. "." for the emoji mode).
+    property string launcherPrefill: ""
+
+    function openLauncherWith(text) {
+        clipboardOpen = false;
+        launcherPrefill = text ?? "";
+        if (launcherMode === "")
+            launcherScreen = focusedScreen();
+        launcherMode = "quick";
+    }
+
     function toggleLauncher() {
+        launcherPrefill = "";
         clipboardOpen = false;
         if (launcherMode === "")
             launcherScreen = focusedScreen();

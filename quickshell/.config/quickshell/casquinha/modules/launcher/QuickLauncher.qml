@@ -5,6 +5,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Widgets
@@ -24,8 +25,79 @@ Scope {
             readonly property bool shown: ShellState.launcherMode === "quick" && ShellState.launcherScreen === modelData.name
             property string searchText: ""
             readonly property int maxResults: 8
-            readonly property var results: AppsService.quickQuery(searchText, maxResults)
+            // Modes by prefix: "." emoji, ";" clipboard, "=" calculator, else apps.
+            readonly property string mode: searchText.startsWith(".") ? "emoji" : searchText.startsWith(";") ? "clipboard" : searchText.startsWith("=") ? "calc" : "apps"
+            readonly property string term: mode === "apps" ? searchText : searchText.slice(1)
+            // Every mode yields items { kind, title, subtitle, src, glyph, material, payload }.
+            readonly property var results: {
+                if (mode === "emoji")
+                    return EmojiService.search(term, 40).map(e => ({
+                                kind: "emoji",
+                                title: e.name,
+                                subtitle: e.group,
+                                glyph: e.emoji,
+                                payload: e
+                            }));
+                if (mode === "clipboard") {
+                    const q = term.trim().toLowerCase();
+                    return ClipboardService.entries.filter(e => q === "" || (e.kind !== "image" && e.text.toLowerCase().includes(q))).slice(0, 30).map(e => ({
+                                kind: "clip",
+                                title: e.kind === "image" ? "Image" : e.text,
+                                subtitle: e.kind === "image" ? [e.format, e.size].filter(x => x).join(" · ") : e.kind,
+                                material: e.kind === "image" ? "image" : e.kind === "link" ? "link" : e.kind === "color" ? "palette" : "notes",
+                                thumb: e.kind === "image" ? (ClipboardService.thumbnails[e.id] ?? "") : "",
+                                swatch: e.kind === "color" ? e.color : undefined,
+                                payload: e
+                            }));
+                }
+                if (mode === "calc")
+                    return calcResult !== "" ? [
+                        {
+                            kind: "calc",
+                            title: calcResult,
+                            subtitle: I18n.tr("Enter copies the result"),
+                            material: "calculate",
+                            payload: calcResult
+                        }
+                    ] : [];
+                return AppsService.quickQuery(searchText, maxResults).map(a => ({
+                            kind: "app",
+                            title: a.name,
+                            subtitle: a.genericName || a.comment || "",
+                            src: AppsService.iconFor(a),
+                            payload: a
+                        }));
+            }
             readonly property bool showingFrequent: searchText.trim() === ""
+
+            // The clipboard history is read on demand: load it when entering ";".
+            onModeChanged: if (mode === "clipboard")
+                ClipboardService.refresh()
+
+            // ---- calculator (qalc, from libqalculate) ----
+            property string calcResult: ""
+            onTermChanged: if (mode === "calc")
+                calcDebounce.restart()
+            Timer {
+                id: calcDebounce
+                interval: 150
+                onTriggered: {
+                    const expr = win.term.trim();
+                    if (expr === "") {
+                        win.calcResult = "";
+                        return;
+                    }
+                    // Expression passed as an argument, never interpolated.
+                    calcProc.command = ["qalc", "-t", "--", expr];
+                    calcProc.running = true;
+                }
+            }
+            Process {
+                id: calcProc
+                stdout: StdioCollector {
+                    onStreamFinished: win.calcResult = text.trim().split("\n").pop() ?? ""
+                }
+            }
 
             anchors {
                 top: true
@@ -50,17 +122,25 @@ Scope {
                 ShellState.closeLauncher();
             }
 
-            function launch(entry) {
-                if (!entry)
+            function launch(item) {
+                if (!item)
                     return;
-                AppsService.launch(entry);
+                if (item.kind === "app")
+                    AppsService.launch(item.payload);
+                else if (item.kind === "emoji")
+                    EmojiService.copy(item.payload);
+                else if (item.kind === "clip")
+                    ClipboardService.copy(item.payload);
+                else if (item.kind === "calc")
+                    Quickshell.execDetached(["wl-copy", "--", item.payload]);
                 close();
             }
 
             onShownChanged: {
                 if (shown) {
-                    search.text = "";
-                    searchText = "";
+                    search.text = ShellState.launcherPrefill;
+                    searchText = search.text;
+                    search.cursorPosition = search.text.length;
                     list.currentIndex = 0;
                     search.forceActiveFocus();
                 }
@@ -166,7 +246,7 @@ Scope {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: search.text === ""
-                                    text: "Search apps…"
+                                    text: I18n.tr("Search apps…   . emoji   ; clipboard   = calculate")
                                     color: Theme.textMuted
                                     font: search.font
                                 }
@@ -246,7 +326,7 @@ Scope {
                         Layout.leftMargin: 14
                         Layout.topMargin: 4
                         visible: win.results.length > 0
-                        text: win.showingFrequent ? "FREQUENT" : "RESULTS"
+                        text: win.mode === "emoji" ? "EMOJI" : win.mode === "clipboard" ? "CLIPBOARD" : win.mode === "calc" ? "CALCULATOR" : win.showingFrequent ? "FREQUENT" : "RESULTS"
                         color: Theme.textMuted
                         font.family: Theme.fontText
                         font.pixelSize: Theme.fontSize - 5
@@ -274,8 +354,8 @@ Scope {
                             required property var modelData
                             required property int index
                             readonly property bool current: ListView.isCurrentItem
-                            readonly property string subtitle: modelData.genericName || modelData.comment || ""
-                            readonly property string src: AppsService.iconFor(modelData)
+                            readonly property string subtitle: modelData.subtitle ?? ""
+                            readonly property string src: modelData.src ?? ""
                             width: list.width
                             height: 56
 
@@ -292,22 +372,79 @@ Scope {
                                 spacing: 14
 
                                 Item {
-                                    Layout.preferredWidth: 34
-                                    Layout.preferredHeight: 34
+
+                                    readonly property bool hasThumb: (row.modelData.thumb ?? "") !== ""
+
+                                    Layout.preferredWidth: hasThumb ? 60 : 34
+
+                                    Layout.preferredHeight: hasThumb ? 42 : 34
+
+                                    // Clipboard image thumbnail
+
+                                    Rectangle {
+
+                                        anchors.fill: parent
+
+                                        visible: parent.hasThumb
+
+                                        radius: 8
+
+                                        color: Theme.surfaceHigh
+
+                                        clip: true
+
+                                        Image {
+
+                                            anchors.fill: parent
+
+                                            source: row.modelData.thumb ?? ""
+
+                                            fillMode: Image.PreserveAspectCrop
+
+                                            asynchronous: true
+
+                                            sourceSize.width: 120
+
+                                            sourceSize.height: 84
+                                        }
+                                    }
+
+                                    // Clipboard color swatch
+
+                                    Rectangle {
+
+                                        anchors.fill: parent
+
+                                        visible: row.modelData.swatch !== undefined
+
+                                        radius: 10
+
+                                        color: row.modelData.swatch ?? "transparent"
+
+                                        border.color: Theme.outline
+
+                                        border.width: 1
+                                    }
                                     IconImage {
                                         anchors.fill: parent
                                         visible: row.src !== ""
                                         source: row.src
                                         implicitSize: 34
                                     }
+                                    Text {
+                                        anchors.centerIn: parent
+                                        visible: row.modelData.kind === "emoji"
+                                        text: row.modelData.glyph ?? ""
+                                        font.pixelSize: 26
+                                    }
                                     Rectangle {
                                         anchors.fill: parent
-                                        visible: row.src === ""
+                                        visible: row.src === "" && row.modelData.kind !== "emoji" && !parent.hasThumb && row.modelData.swatch === undefined
                                         radius: 10
                                         color: Theme.surfaceHigh
                                         Icon {
                                             anchors.centerIn: parent
-                                            text: "apps"
+                                            text: row.modelData.material ?? "apps"
                                             size: 20
                                             color: Theme.primary
                                         }
@@ -319,8 +456,10 @@ Scope {
                                     spacing: 0
                                     Text {
                                         Layout.fillWidth: true
-                                        text: row.modelData.name
+                                        text: row.modelData.title
                                         elide: Text.ElideRight
+                                        maximumLineCount: 1
+                                        textFormat: Text.PlainText
                                         color: row.current ? Theme.onPrimaryContainer : Theme.text
                                         font.family: Theme.fontText
                                         font.pixelSize: Theme.fontSize + 1
@@ -372,7 +511,7 @@ Scope {
                         Layout.bottomMargin: 10
                         visible: win.results.length === 0
                         horizontalAlignment: Text.AlignHCenter
-                        text: win.showingFrequent ? "Start typing to search — your most used apps will show up here" : "No apps found · press ⇥ to browse all apps"
+                        text: win.mode === "calc" ? I18n.tr("Type an expression: =2*3+10%, =20 USD to BRL") : win.mode !== "apps" ? I18n.tr("Nothing found") : win.showingFrequent ? I18n.tr("Start typing to search — your most used apps will show up here") : I18n.tr("No apps found · press ⇥ to browse all apps")
                         color: Theme.textMuted
                         font.family: Theme.fontText
                         font.pixelSize: Theme.fontSize - 2
