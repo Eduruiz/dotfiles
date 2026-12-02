@@ -30,22 +30,30 @@ for _, title in ipairs({
 end
 
 hl.window_rule({ match = { class = "^(nm-connection-editor)$" }, float = true })
-hl.window_rule({ match = { class = "^(nm-connection-editor)$" }, size = { "(monitor_w*0.45)", "(monitor_h*0.45)" } })
+hl.window_rule({ match = { class = "^(nm-connection-editor)$" }, size = "monitor_w*0.45 monitor_h*0.45" })
 hl.window_rule({ match = { class = "^(nm-connection-editor)$" }, center = true })
+
+-- casquinha updates terminal (pacman/flatpak output, sudo prompt)
+hl.window_rule({ match = { class = "^(casquinha-updates)$" }, float = true })
+-- kitty asks to start maximized, which would win over the size
+hl.window_rule({ match = { class = "^(casquinha-updates)$" }, suppress_event = "maximize" })
+-- Same size as the drop-down terminal (special:dropinterm, gaps_out 180)
+hl.window_rule({ match = { class = "^(casquinha-updates)$" }, size = "monitor_w-360 monitor_h-400" })
+hl.window_rule({ match = { class = "^(casquinha-updates)$" }, center = true })
 
 -- Picture-in-picture: small, pinned, bottom right
 local pip = "^([Pp]icture[-\\s]?[Ii]n[-\\s]?[Pp]icture)(.*)$"
 hl.window_rule({ match = { title = pip }, float = true })
 hl.window_rule({ match = { title = pip }, pin = true })
 hl.window_rule({ match = { title = pip }, keep_aspect_ratio = true })
-hl.window_rule({ match = { title = pip }, size = { "(monitor_w*0.25)", "(monitor_h*0.25)" } })
-hl.window_rule({ match = { title = pip }, move = { "(monitor_w*0.73)", "(monitor_h*0.72)" } })
+hl.window_rule({ match = { title = pip }, size = "monitor_w*0.25 monitor_h*0.25" })
+hl.window_rule({ match = { title = pip }, move = "monitor_w*0.73 monitor_h*0.72" })
 
 -- Browser "is sharing your screen" bar: pinned at the bottom
 local sharing = ".*is sharing (a window|your screen).*"
 hl.window_rule({ match = { title = sharing }, float = true })
 hl.window_rule({ match = { title = sharing }, pin = true })
-hl.window_rule({ match = { title = sharing }, move = { "(monitor_w*.5-window_w*.5)", "(monitor_h-window_h-12)" } })
+hl.window_rule({ match = { title = sharing }, move = "monitor_w*.5-window_w*.5 monitor_h-window_h-12" })
 
 -- Games: allow tearing
 hl.window_rule({ match = { title = ".*\\.exe" }, immediate = true })

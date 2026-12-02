@@ -44,6 +44,7 @@ ShellRoot {
                 void PowerService.actions;
                 void RecordService.recording;
                 void GreeterSync.enabled;
+                void UpdateService.total;
             }
 
             Bar {}
@@ -234,6 +235,14 @@ ShellRoot {
         function stop(): void {
             RecordService.stop();
         }
+    }
+
+    // Super+U: hl.dsp.global("casquinha:updates") / qs -c casquinha ipc call updates toggle
+    GlobalShortcut {
+        appid: "casquinha"
+        name: "updates"
+        description: "Toggle updates panel"
+        onPressed: UpdateService.togglePopup(Hyprland.focusedMonitor?.name ?? "")
     }
 
     // Super+.: hl.dsp.global("casquinha:emoji") — launcher in emoji mode

@@ -9,6 +9,7 @@ import qs.modules.media
 import qs.modules.notifications
 import qs.modules.quicksettings
 import qs.modules.weather
+import qs.modules.updates
 
 Variants {
     model: Quickshell.screens
@@ -41,6 +42,12 @@ Variants {
             open: WeatherService.popupOn === bar.modelData.name
             barWindow: bar
             anchorItem: clockIsland
+        }
+
+        UpdatesPopup {
+            open: UpdateService.popupOn === bar.modelData.name
+            barWindow: bar
+            anchorItem: updatesButton
         }
 
         MediaPopup {
@@ -124,6 +131,11 @@ Variants {
                     StatusIcons {
                         anchors.verticalCenter: parent.verticalCenter
                         onOpenRequested: ShellState.toggleQuickSettings(bar.modelData.name)
+                    }
+                    UpdatesButton {
+                        id: updatesButton
+                        anchors.verticalCenter: parent.verticalCenter
+                        barWindow: bar
                     }
                     NotificationButton {
                         id: bell
