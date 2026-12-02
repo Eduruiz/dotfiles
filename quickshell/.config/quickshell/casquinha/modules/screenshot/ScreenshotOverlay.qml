@@ -213,7 +213,12 @@ PanelWindow {
 
     Shortcut {
         sequence: "Escape"
-        onActivated: root.screenshot.cancelCapture()
+        onActivated: {
+            if (root.screenshot.stickerPickerOpen)
+                root.screenshot.stickerPickerOpen = false;
+            else
+                root.screenshot.cancelCapture();
+        }
     }
 
     Shortcut {
@@ -277,7 +282,56 @@ PanelWindow {
 
     Shortcut {
         sequence: "c"
+        enabled: !root.screenshot.recordMode
         onActivated: root.screenshot.setMode("color")
+    }
+
+    // casquinha: V Screenshot ⇄ Record; in Record, A system audio, M mic,
+    // G stickers, Q profile (light / smooth)
+    Shortcut {
+        sequence: "v"
+        onActivated: root.screenshot.toggleRecordMode()
+    }
+    Shortcut {
+        sequence: "a"
+        enabled: root.screenshot.recordMode
+        onActivated: RecordService.setAudio(!RecordService.audio)
+    }
+    Shortcut {
+        sequence: "m"
+        enabled: root.screenshot.recordMode
+        onActivated: RecordService.setMic(!RecordService.mic)
+    }
+    Shortcut {
+        sequence: "q"
+        enabled: root.screenshot.recordMode
+        onActivated: RecordService.toggleProfile()
+    }
+    Shortcut {
+        sequence: "g"
+        enabled: root.screenshot.recordMode
+        onActivated: root.screenshot.stickerPickerOpen = !root.screenshot.stickerPickerOpen
+    }
+
+    // =================================================================
+    // STICKERS (Record mode)
+    // =================================================================
+
+    StickerCanvas {
+        anchors.fill: parent
+        visible: root.screenshot.recordMode
+        screenName: root.screen.name
+        editable: true
+        z: 8
+    }
+
+    StickerPicker {
+        visible: root.isActiveMonitor && root.screenshot.recordMode && root.screenshot.stickerPickerOpen
+        screenshot: root.screenshot
+        screenName: root.screen.name
+        x: Math.round((parent.width - width) / 2)
+        y: controlBar.atTop ? controlBar.y + controlBar.height + Theme.spacing : controlBar.y - height - Theme.spacing
+        z: 11
     }
 
     // Switching to color mode by key or button: pick where the mouse is
@@ -295,6 +349,7 @@ PanelWindow {
     // =================================================================
 
     ControlBar {
+        id: controlBar
         visible: root.isActiveMonitor
         screenshot: root.screenshot
         z: 10

@@ -19,6 +19,7 @@ import qs.modules.clipboard
 import qs.modules.session
 import qs.modules.screenshot
 import qs.modules.settings
+import qs.modules.record
 
 ShellRoot {
     // The wallpaper comes up first; everything else loads in the background
@@ -58,6 +59,7 @@ ShellRoot {
             ScreenshotManager {
                 id: screenshot
             }
+            RecordOverlay {}
         }
     }
 
@@ -224,41 +226,57 @@ ShellRoot {
         function ocr(): void {
             rest.item?.screenshot.startCaptureWith("ocr");
         }
+        function cancel(): void {
+            rest.item?.screenshot.cancelCapture();
+        }
     }
 
-    // Screen recording (gpu-screen-recorder). Any of these stops a recording in progress.
-    // Super+Shift+R region · Ctrl+Alt+R screen · Super+Shift+Alt+R screen with audio
+    // Screen recording (gpu-screen-recorder). Any of these stops a recording
+    // (or its countdown) in progress.
+    // Super+Shift+R: the screenshot tool in Record mode (region, window,
+    // screen, audio, stickers) · Ctrl+Alt+R the focused screen at once ·
+    // Super+Shift+Alt+R the same with the system sound on
     GlobalShortcut {
         appid: "casquinha"
         name: "recordRegion"
-        description: "Record a region (toggle)"
-        onPressed: RecordService.toggle("region", false)
+        description: "Record: pick what (toggle)"
+        onPressed: RecordService.busy ? RecordService.stop() : rest.item?.screenshot.startRecordSetup()
     }
     GlobalShortcut {
         appid: "casquinha"
         name: "recordScreen"
         description: "Record the focused screen (toggle)"
-        onPressed: RecordService.toggle("screen", false)
+        onPressed: RecordService.toggle("screen")
     }
     GlobalShortcut {
         appid: "casquinha"
         name: "recordScreenAudio"
         description: "Record the focused screen with audio (toggle)"
-        onPressed: RecordService.toggle("screen", true)
+        onPressed: {
+            if (!RecordService.busy)
+                RecordService.setAudio(true);
+            RecordService.toggle("screen");
+        }
     }
     IpcHandler {
         target: "record"
         function region(): void {
-            RecordService.toggle("region", false);
+            if (RecordService.busy)
+                RecordService.stop();
+            else
+                rest.item?.screenshot.startRecordSetup();
         }
         function screen(): void {
-            RecordService.toggle("screen", false);
+            RecordService.toggle("screen");
         }
-        function screenAudio(): void {
-            RecordService.toggle("screen", true);
+        function pause(): void {
+            RecordService.pause();
         }
         function stop(): void {
             RecordService.stop();
+        }
+        function status(): string {
+            return RecordService.recording ? (RecordService.paused ? "paused " : "recording ") + RecordService.formatElapsed() : RecordService.countdown > 0 ? "countdown " + RecordService.countdown : "idle";
         }
     }
 

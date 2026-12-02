@@ -108,7 +108,7 @@ Variants {
                 spacing: 6
 
                 BarIsland {
-                    visible: RecordService.recording
+                    visible: RecordService.busy
                     RecordIndicator {
                         anchors.verticalCenter: parent.verticalCenter
                     }

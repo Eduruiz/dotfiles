@@ -88,7 +88,7 @@ ColumnLayout {
 
         SettingsRow {
             title: "Opens in"
-            description: "Mode when the screenshot tool opens (switch with Tab there)"
+            description: "Mode when the screenshot tool opens (R W S C switch there)"
             SegmentedControl {
                 width: 320
                 options: root.modes.map(m => ({
@@ -192,7 +192,46 @@ ColumnLayout {
 
     SettingsSection {
         title: "Screen recording"
-        note: "Takes effect on the next recording"
+        note: "Super+Shift+R picks what to record (or V in the screenshot tool); Ctrl+Alt+R records the screen at once"
+
+        SettingsRow {
+            title: "Countdown"
+            description: "Seconds before the recording starts"
+            SettingsSlider {
+                width: 300
+                from: 0
+                to: 10
+                value: RecordService.countdownSeconds
+                format: v => v === 0 ? "Off" : `${v} s`
+                onMoved: v => Settings.set("record.countdown", v)
+            }
+        }
+        SettingsRow {
+            title: "System sound"
+            description: "Record what's playing (A in the Record mode)"
+            QsSwitch {
+                checked: RecordService.audio
+                onToggled: RecordService.setAudio(checked)
+            }
+        }
+        SettingsRow {
+            title: "Microphone"
+            description: "Mixed with the system sound (M in the Record mode)"
+            QsSwitch {
+                checked: RecordService.mic
+                onToggled: RecordService.setMic(checked)
+            }
+        }
+        SettingsRow {
+            title: "Stickers folder"
+            description: "Images and GIFs to place on the screen while recording (G in the Record mode)"
+            SettingsTextField {
+                width: 320
+                text: Settings.get("record.stickersFolder", "") === "" ? "" : root.home(StickerService.folder)
+                placeholder: "~/Pictures/Stickers"
+                onCommitted: t => Settings.set("record.stickersFolder", root.expand(t.trim()))
+            }
+        }
 
         SettingsRow {
             title: "Folder"
@@ -204,31 +243,67 @@ ColumnLayout {
             }
         }
         SettingsRow {
-            title: "Frame rate"
+            title: "Profile"
+            description: "Picked in the Record mode (Q); each one's frame rate and quality below"
             SegmentedControl {
-                width: 200
+                width: 260
                 options: [
                     {
-                        label: "30 fps"
+                        label: "Light"
                     },
                     {
-                        label: "60 fps"
+                        label: "Smooth"
                     }
                 ]
-                currentIndex: RecordService.fps === 30 ? 0 : 1
-                onSelected: i => Settings.set("record.fps", i === 0 ? 30 : 60)
+                currentIndex: RecordService.profile === "light" ? 0 : 1
+                onSelected: i => RecordService.setProfile(i === 0 ? "light" : "smooth")
             }
         }
-        SettingsRow {
-            title: "Quality"
-            description: "Higher means bigger files"
-            SegmentedControl {
-                width: 400
-                options: root.qualities.map(q => ({
-                            label: q.label
-                        }))
-                currentIndex: Math.max(0, root.qualities.findIndex(q => q.key === RecordService.quality))
-                onSelected: i => Settings.set("record.quality", root.qualities[i].key)
+
+        Repeater {
+            model: [
+                {
+                    key: "light",
+                    title: "Light",
+                    description: "Demos, bug reports: small files"
+                },
+                {
+                    key: "smooth",
+                    title: "Smooth",
+                    description: "Games, animations: higher frame rate and quality"
+                }
+            ]
+
+            ColumnLayout {
+                id: profileBox
+                required property var modelData
+                Layout.fillWidth: true
+                spacing: 12
+
+                SettingsRow {
+                    title: profileBox.modelData.title + " · frame rate"
+                    description: profileBox.modelData.description
+                    SegmentedControl {
+                        width: 260
+                        options: [24, 30, 60].map(f => ({
+                                    label: `${f} fps`
+                                }))
+                        currentIndex: Math.max(0, [24, 30, 60].indexOf(RecordService.profileFps(profileBox.modelData.key)))
+                        onSelected: i => Settings.set(`record.${profileBox.modelData.key}.fps`, [24, 30, 60][i])
+                    }
+                }
+                SettingsRow {
+                    title: profileBox.modelData.title + " · quality"
+                    description: "Higher means bigger files"
+                    SegmentedControl {
+                        width: 400
+                        options: root.qualities.map(q => ({
+                                    label: q.label
+                                }))
+                        currentIndex: Math.max(0, root.qualities.findIndex(q => q.key === RecordService.profileQuality(profileBox.modelData.key)))
+                        onSelected: i => Settings.set(`record.${profileBox.modelData.key}.quality`, root.qualities[i].key)
+                    }
+                }
             }
         }
     }

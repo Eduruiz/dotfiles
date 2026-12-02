@@ -15,6 +15,11 @@ Scope {
 
     property bool active: false
     property string mode: "region"  // "region", "window", "screen", "color"
+    // casquinha: Record mode (Super+Shift+R, V in the tool) picks what to
+    // record instead: the screen stays live (no frozen capture), stickers
+    // can be placed, and confirming starts RecordService
+    property bool recordMode: false
+    property bool stickerPickerOpen: false
     // tesseract is installed (checked on each capture): Copy text shows
     property bool ocrAvailable: false
     property string captureTimestamp: ""
@@ -71,7 +76,7 @@ Scope {
     // Animations
     readonly property bool activeAnimations: Theme.screenshotAnimations && root.active && root.mode !== "region"
 
-    readonly property var modes: ["region", "window", "screen", "color"]
+    readonly property var modes: recordMode ? ["region", "window", "screen"] : ["region", "window", "screen", "color"]
     readonly property var modeLabels: ({
             region: I18n.tr("Region"),
             window: I18n.tr("Window"),
@@ -116,7 +121,12 @@ Scope {
                 root.hyprBorderSize = parts[3]?.int ?? 2;
                 root.cursorFromIpc = parts[4] ? Qt.point(parts[4].x, parts[4].y) : Qt.point(-1, -1);
                 root.applyInitialMode();
-                root.startGrimCapture();
+                if (root.recordMode) {
+                    StickerService.refresh();
+                    root.active = true;
+                } else {
+                    root.startGrimCapture();
+                }
             }
         }
     }
@@ -152,6 +162,7 @@ Scope {
     }
 
     function startCapture() {
+        root.recordMode = false;
         prepareCapture();
         hyprctlInfo.running = true;
         ocrCheck.running = true;
@@ -170,7 +181,53 @@ Scope {
         root.captureTimestamp = "";
     }
 
+    // Record mode: pick what to record (or stop a recording in progress)
+    function startRecordSetup() {
+        if (RecordService.busy) {
+            RecordService.stop();
+            return;
+        }
+        root.recordMode = true;
+        root.stickerPickerOpen = false;
+        prepareCapture();
+        hyprctlInfo.running = true;
+    }
+
+    // V: Screenshot ⇄ Record. A screenshot needs the frozen screen, so the
+    // overlay goes away for the capture and comes back
+    function toggleRecordMode() {
+        if (root.recordMode) {
+            StickerService.clear();
+            root.active = false;
+            reopen.restart();
+        } else {
+            cleanupTempFiles();
+            root.recordMode = true;
+            if (root.mode === "color")
+                setMode("region");
+            StickerService.refresh();
+        }
+    }
+    Timer {
+        id: reopen
+        interval: 80
+        onTriggered: root.startCapture()
+    }
+
+    // Starts the countdown/recording of the selection
+    function startRecording() {
+        const name = root.activeScreen?.name ?? "";
+        if (root.mode === "screen")
+            RecordService.startScreen(name);
+        else
+            RecordService.startRegion(name, root.selectionX, root.selectionY, root.selectionWidth, root.selectionHeight);
+        root.active = false;
+        root.hasSelection = false;
+    }
+
     function cancelCapture() {
+        if (root.recordMode)
+            StickerService.clear();
         root.autoAction = "";
         root.hasSelection = false;
         cleanupTempFiles();
@@ -294,17 +351,22 @@ Scope {
         }
         if (root.mode === "window" && !root.hasSelection && root.selectionWidth <= 0)
             return;
+        if (root.recordMode) {
+            if (root.selectionWidth >= 16 && root.selectionHeight >= 16)
+                startRecording();
+            return;
+        }
         finish(Theme.screenshotAction);
     }
 
     function editSelection() {
-        if (root.mode !== "color" && root.canConfirm)
+        if (!root.recordMode && root.mode !== "color" && root.canConfirm)
             finish("edit");
     }
 
     // OCR: copies the text in the selection
     function copyText() {
-        if (root.mode !== "color" && root.canConfirm && root.ocrAvailable)
+        if (!root.recordMode && root.mode !== "color" && root.canConfirm && root.ocrAvailable)
             finish("ocr:" + Theme.screenshotOcrLanguages.join("+"));
     }
 
@@ -379,7 +441,7 @@ Scope {
             root.hyprlandMonitor = Hyprland.monitorFor(screen);
         }
 
-        setMode(Theme.screenshotMode);
+        setMode(root.recordMode && Theme.screenshotMode === "color" ? "region" : Theme.screenshotMode);
         const monitor = root.monitorsFromIpc.find(m => m.name === root.activeScreen?.name);
         if (root.mode === "window" && monitor)
             checkWindowAt(root.cursorFromIpc.x - monitor.x, root.cursorFromIpc.y - monitor.y, monitor.name);
@@ -407,7 +469,8 @@ Scope {
             }
         }
 
-        root.captureTimestamp = String(Date.now());
+        // Record mode shows the live screen: no capture files
+        root.captureTimestamp = root.recordMode ? "" : String(Date.now());
     }
 
     // Uncompressed PNGs (-l 0): the default compression takes ~1.5s per
