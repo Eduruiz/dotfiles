@@ -13,12 +13,9 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    // TODO(casquinha): point to casquinha's own matugen output
-    // once it has its own config; reuses ii's for now.
-    readonly property string colorsPath: Quickshell.env("HOME") + "/.local/state/quickshell/user/generated/colors.json"
-
-    // Raw palette (matugen keys: primary, on_surface, surface_container...).
-    property var palette: ({})
+    // Palette from ThemeService (wallpaper colors via matugen, or a preset),
+    // in lyne's format. Falls back to a neutral dark theme until it's ready.
+    readonly property var palette: ThemeService.palette
 
     function pick(key, fallback) {
         const v = palette[key];
@@ -27,15 +24,15 @@ Singleton {
 
     // Semantic colors used by components. Fallbacks = neutral dark theme.
     property color background: pick("background", "#131318")
-    property color surface: pick("surface_container", "#1f1f25")
-    property color surfaceHigh: pick("surface_container_high", "#2a292f")
-    property color text: pick("on_surface", "#e5e1e9")
-    property color textMuted: pick("on_surface_variant", "#c7c5d0")
-    property color primary: pick("primary", "#c2c1ff")
-    property color onPrimary: pick("on_primary", "#2a2960")
-    property color primaryContainer: pick("primary_container", "#414178")
-    property color onPrimaryContainer: pick("on_primary_container", "#e2dfff")
-    property color outline: pick("outline_variant", "#46464f")
+    property color surface: pick("surface0", "#1f1f25")
+    property color surfaceHigh: pick("surface1", "#2a292f")
+    property color text: pick("text", "#e5e1e9")
+    property color textMuted: pick("subtext", "#c7c5d0")
+    property color primary: pick("accent", "#c2c1ff")
+    property color onPrimary: pick("textReverse", "#2a2960")
+    property color primaryContainer: Qt.tint(pick("surface0", "#1f1f25"), Qt.alpha(pick("accent", "#c2c1ff"), 0.32))
+    property color onPrimaryContainer: pick("text", "#e2dfff")
+    property color outline: pick("surface3", "#46464f")
     property color error: pick("error", "#ffb4ab")
 
     // Default color transition duration (applied in components:
@@ -66,7 +63,7 @@ Singleton {
     readonly property color surface1Color: surface
     readonly property color backgroundColor: background
     readonly property color mutedColor: outline
-    readonly property color warningColor: pick("tertiary", "#e0af68")
+    readonly property color warningColor: pick("warning", "#e0af68")
     readonly property int fontSizeIconLarge: 28
     readonly property real animPopupFromScale: 0.92
     readonly property int animPopupEasing: Easing.OutExpo
@@ -117,18 +114,4 @@ Singleton {
     readonly property bool brightnessDdc: Settings.get("brightness.ddc", true)
     readonly property int brightnessPollInterval: 0
     readonly property real audioMaxVolume: Settings.get("audio.maxVolume", 150) / 100
-
-    FileView {
-        id: colorsFile
-        path: root.colorsPath
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: {
-            try {
-                root.palette = JSON.parse(text());
-            } catch (e) {
-                console.warn("[Theme] invalid colors.json:", e);
-            }
-        }
-    }
 }

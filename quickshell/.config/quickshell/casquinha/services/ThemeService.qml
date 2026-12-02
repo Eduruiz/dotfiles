@@ -1,0 +1,290 @@
+pragma Singleton
+pragma ComponentBehavior: Bound
+
+// Theme pipeline (model from lyne-dots' ThemeService, GPL-3.0):
+//
+//   source ──► theme data { palette, hyprland, terminal } ──► apply everywhere
+//
+// Sources:
+//   - "auto":   matugen on the wallpaper (casquinha/matugen/config.toml writes
+//               three JSON files to ~/.cache/casquinha/matugen)
+//   - "preset": a ready-made theme from casquinha/themes/<name>.json; the
+//               wallpaper is left as is (colors and image are independent)
+//
+// Targets: the shell (Theme reads `palette`), Hyprland borders (hyprctl eval),
+// kitty (current-theme.conf, toggle), Neovim palette file (toggle), GTK colors.
+//
+// Settings (~/.config/casquinha/settings.json):
+//   theme.mode "auto"|"preset", theme.preset, theme.prefer ("dominant" or a matugen --prefer value),
+//   theme.applyKitty, theme.applyNeovim, theme.applyGtk, wallpaper.path
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+
+Singleton {
+    id: root
+
+    readonly property string home: Quickshell.env("HOME")
+    readonly property string cacheDir: (Quickshell.env("XDG_CACHE_HOME") || home + "/.cache") + "/casquinha"
+    readonly property string matugenConfig: Quickshell.shellDir + "/matugen/config.toml"
+    readonly property string matugenOut: cacheDir + "/matugen"
+    readonly property string themesDir: Quickshell.shellDir + "/themes"
+    readonly property string kittyTheme: home + "/.config/kitty/current-theme.conf"
+    // The kitty theme in place before casquinha wrote it (restored when off).
+    readonly property string kittyBackup: home + "/.config/kitty/current-theme.conf.before-casquinha"
+    readonly property string nvimPalette: cacheDir + "/nvim.json"
+    readonly property string gtk3Css: home + "/.config/gtk-3.0/gtk.css"
+    readonly property string gtk4Css: home + "/.config/gtk-4.0/gtk.css"
+
+    readonly property string mode: Settings.get("theme.mode", "auto")
+    readonly property string preset: Settings.get("theme.preset", "tokyonight")
+    // Seed color pick: "dominant" (top-ranked, what ii used) or a matugen
+    // --prefer value: saturation, less-saturation, darkness, lightness, value.
+    readonly property string prefer: Settings.get("theme.prefer", "dominant")
+    readonly property bool applyKitty: Settings.get("theme.applyKitty", true)
+    // Terminal background tone for wallpaper colors (Material's `surface` is
+    // near black): surface | surface_container_low | surface_container |
+    // surface_container_high. Presets keep their own background.
+    readonly property string terminalBackground: Settings.get("theme.terminalBackground", "surface_container")
+    readonly property bool applyNeovim: Settings.get("theme.applyNeovim", true)
+    readonly property bool applyGtk: Settings.get("theme.applyGtk", true)
+
+    // Wallpaper: explicit setting, else the last one matugen saw from ii's
+    // state file (transition only; casquinha writes wallpaper.path itself).
+    readonly property string legacyWallpaperFile: home + "/.local/state/quickshell/user/generated/wallpaper/path.txt"
+    property string legacyWallpaper: ""
+    readonly property string wallpaper: Settings.get("wallpaper.path", "") || legacyWallpaper
+
+    // Current theme data. `palette` keys (lyne format): background, surface0-3,
+    // text, textReverse, subtext, subtextReverse, accent, success, warning,
+    // error, muted, greyBlue, blueDark.
+    property var palette: ({})
+    property var hyprland: null
+    property var terminal: null
+    readonly property bool ready: palette.accent !== undefined
+
+    // Theme presets available (file names without .json).
+    property var presets: []
+
+    // ------------------------------------------------------------ public API
+
+    function setWallpaper(path: string): void {
+        Settings.set("wallpaper.path", path);
+        if (root.mode === "auto")
+            runMatugen(path);
+    }
+
+    function useWallpaperColors(): void {
+        Settings.set("theme.mode", "auto");
+        runMatugen(root.wallpaper);
+    }
+
+    function usePreset(name: string): void {
+        Settings.set("theme.preset", name);
+        Settings.set("theme.mode", "preset");
+        loadPreset(name);
+    }
+
+    function reapply(): void {
+        if (root.mode === "preset")
+            loadPreset(root.preset);
+        else
+            runMatugen(root.wallpaper);
+    }
+
+    // ------------------------------------------------------------ sources
+
+    function runMatugen(path: string): void {
+        if (!path)
+            return;
+        const pick = root.prefer === "dominant" ? ["--source-color-index", "0"] : ["--prefer", root.prefer];
+        matugen.command = ["matugen", "image", path, "-m", "dark", "-c", root.matugenConfig].concat(pick);
+        matugen.running = true;
+    }
+
+    Process {
+        id: matugen
+        stderr: StdioCollector {
+            onStreamFinished: if (text.includes("rror"))
+                console.warn("[Theme] matugen:", text.trim())
+        }
+        onExited: code => {
+            if (code !== 0) {
+                console.warn("[Theme] matugen failed:", code);
+                return;
+            }
+            readGenerated.running = true;
+        }
+    }
+
+    // Joins matugen's three outputs into one theme-data object.
+    Process {
+        id: readGenerated
+        command: ["sh", "-c", 'printf "{\\"palette\\":%s,\\"hyprland\\":%s,\\"terminal\\":%s}" "$(cat "$1/quickshell-palette.json")" "$(cat "$1/hyprland-colors.json")" "$(cat "$1/terminal-colors.json")"', "sh", root.matugenOut]
+        stdout: StdioCollector {
+            onStreamFinished: root.applyJson(text, "wallpaper")
+        }
+    }
+
+    function loadPreset(name: string): void {
+        presetFile.path = "";
+        presetFile.path = root.themesDir + "/" + name + ".json";
+    }
+
+    FileView {
+        id: presetFile
+        onLoaded: root.applyJson(text(), "preset " + path)
+        onLoadFailed: console.warn("[Theme] preset not found:", path)
+    }
+
+    Process {
+        id: listPresets
+        running: true
+        command: ["sh", "-c", 'for f in "$1"/*.json; do [ -e "$f" ] && basename "$f" .json; done', "sh", root.themesDir]
+        stdout: StdioCollector {
+            onStreamFinished: root.presets = text.split("\n").filter(x => x)
+        }
+    }
+
+    // ------------------------------------------------------------ apply
+
+    function applyJson(json: string, from: string): void {
+        let data;
+        try {
+            data = JSON.parse(json);
+        } catch (e) {
+            console.warn("[Theme] invalid theme data from", from, e);
+            return;
+        }
+        apply(data);
+    }
+
+    function apply(data): void {
+        if (!data?.palette)
+            return;
+        root.palette = data.palette;
+        root.hyprland = data.hyprland ?? null;
+        root.terminal = data.terminal ?? null;
+        applyHyprland();
+        if (root.applyKitty)
+            applyKittyTheme();
+        if (root.applyNeovim)
+            writeNeovimPalette();
+        if (root.applyGtk)
+            applyGtkColors();
+    }
+
+    // Hyprland keeps eval'd colors only in memory: re-send after a reload.
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name === "configreloaded")
+                root.applyHyprland();
+        }
+    }
+
+    function applyHyprland(): void {
+        const c = root.hyprland;
+        if (!c)
+            return;
+        const col = [];
+        if (c.activeBorder)
+            col.push(`active_border = "rgba(${c.activeBorder})"`);
+        if (c.inactiveBorder)
+            col.push(`inactive_border = "rgba(${c.inactiveBorder})"`);
+        const parts = [];
+        if (col.length)
+            parts.push(`general = { col = { ${col.join(", ")} } }`);
+        if (c.shadowColor)
+            parts.push(`decoration = { shadow = { color = "rgba(${c.shadowColor})" } }`);
+        if (parts.length)
+            Quickshell.execDetached(["hyprctl", "eval", `hl.config({ ${parts.join(", ")} })`]);
+    }
+
+    function applyKittyTheme(): void {
+        const t = root.terminal;
+        if (!t)
+            return;
+        const bg = t.backgrounds?.[root.terminalBackground] ?? t.background;
+        const lines = ["# vim:ft=kitty", "# Generated by casquinha ThemeService. Turn theme.applyKitty off to restore your own.", "", `background ${bg}`, `foreground ${t.foreground}`, `selection_background ${t.selectionBackground}`, `selection_foreground ${t.selectionForeground}`, `url_color ${t.urlColor}`, `cursor ${t.cursor}`, `cursor_text_color ${t.backgrounds ? bg : t.cursorTextColor}`, "", `active_tab_background ${t.activeTabBackground}`, `active_tab_foreground ${t.activeTabForeground}`, `inactive_tab_background ${t.inactiveTabBackground}`, `inactive_tab_foreground ${t.inactiveTabForeground}`, `active_border_color ${t.activeBorderColor}`, `inactive_border_color ${t.inactiveBorderColor}`, ""];
+        for (let i = 0; i <= 17; i++) {
+            if (t["color" + i])
+                lines.push(`color${i} ${t["color" + i]}`);
+        }
+        // Back up the user's own theme once, write atomically, reload kitty.
+        writer.write(root.kittyTheme, lines.join("\n") + "\n", root.kittyBackup, "pkill -USR1 -x kitty");
+    }
+
+    // Restores the kitty theme that was there before casquinha (toggle off).
+    function restoreKitty(): void {
+        Quickshell.execDetached(["sh", "-c", '[ -f "$2" ] && mv -f "$2" "$1" && pkill -USR1 -x kitty; true', "sh", root.kittyTheme, root.kittyBackup]);
+    }
+
+    function writeNeovimPalette(): void {
+        writer.write(root.nvimPalette, JSON.stringify({
+            palette: root.palette,
+            terminal: root.terminal
+        }, null, 2) + "\n", "", "");
+    }
+
+    function applyGtkColors(): void {
+        const p = root.palette;
+        const pairs = [["accent_color", p.accent], ["accent_bg_color", p.accent], ["accent_fg_color", p.textReverse], ["window_bg_color", p.background], ["window_fg_color", p.text], ["view_bg_color", p.background], ["view_fg_color", p.text], ["headerbar_bg_color", p.surface0], ["headerbar_fg_color", p.subtext], ["card_bg_color", p.surface0], ["card_fg_color", p.text], ["popover_bg_color", p.surface0], ["popover_fg_color", p.text], ["dialog_bg_color", p.surface1], ["dialog_fg_color", p.text], ["sidebar_bg_color", p.surface1], ["sidebar_fg_color", p.subtext], ["destructive_bg_color", p.error], ["destructive_fg_color", p.textReverse], ["destructive_color", p.error], ["error_bg_color", p.error], ["error_fg_color", p.textReverse], ["error_color", p.error], ["success_bg_color", p.success], ["success_fg_color", p.textReverse], ["success_color", p.success], ["warning_bg_color", p.warning], ["warning_fg_color", p.textReverse], ["warning_color", p.warning]];
+        const css = "/* Generated by casquinha ThemeService (theme.applyGtk). */\n" + pairs.filter(x => x[1]).map(x => `@define-color ${x[0]} ${x[1]};`).join("\n") + "\n";
+        writer.write(root.gtk3Css, css, root.gtk3Css + ".before-casquinha", "");
+        writer.write(root.gtk4Css, css, root.gtk4Css + ".before-casquinha", "");
+    }
+
+    // Small queue of file writes: atomic replace, optional one-time backup of
+    // the previous file, optional command afterwards. Content goes via env,
+    // never interpolated into the shell script.
+    QtObject {
+        id: writer
+        property var queue: []
+        function write(path, content, backup, after) {
+            queue = queue.concat([
+                {
+                    path,
+                    content,
+                    backup,
+                    after
+                }
+            ]);
+            if (!writeProc.running)
+                next();
+        }
+        function next() {
+            if (queue.length === 0)
+                return;
+            const job = queue[0];
+            queue = queue.slice(1);
+            writeProc.environment = {
+                "CASQ_CONTENT": job.content
+            };
+            writeProc.command = ["sh", "-c", 'mkdir -p "$(dirname "$1")" && { [ -z "$2" ] || [ -e "$2" ] || [ ! -e "$1" ] || cp -p "$1" "$2"; } && printf "%s" "$CASQ_CONTENT" > "$1.tmp" && mv -f "$1.tmp" "$1" && { [ -z "$3" ] || sh -c "$3"; }; true', "sh", job.path, job.backup, job.after];
+            writeProc.running = true;
+        }
+    }
+    Process {
+        id: writeProc
+        onExited: writer.next()
+    }
+
+    // ------------------------------------------------------------ startup
+
+    FileView {
+        path: root.legacyWallpaperFile
+        onLoaded: root.legacyWallpaper = text().trim()
+    }
+
+    // Apply once at startup, when settings are read and (for wallpaper
+    // colors) the wallpaper path is known.
+    property bool _started: false
+    readonly property bool _canStart: Settings.loaded && (root.mode === "preset" || root.wallpaper !== "")
+    on_CanStartChanged: if (_canStart && !_started) {
+        _started = true;
+        reapply();
+    }
+}

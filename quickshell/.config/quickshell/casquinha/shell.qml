@@ -126,4 +126,21 @@ ShellRoot {
         description: "Toggle notification history"
         onPressed: NotificationService.toggleHistory(Hyprland.focusedMonitor?.name ?? "")
     }
+
+    // qs -c casquinha ipc call theme presets | preset <name> | wallpaper-colors | wallpaper <path>
+    IpcHandler {
+        target: "theme"
+        function presets(): string {
+            return ThemeService.presets.join("\n");
+        }
+        function preset(name: string): void {
+            ThemeService.usePreset(name);
+        }
+        function wallpaperColors(): void {
+            ThemeService.useWallpaperColors();
+        }
+        function wallpaper(path: string): void {
+            ThemeService.setWallpaper(path);
+        }
+    }
 }

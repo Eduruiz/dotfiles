@@ -1,27 +1,17 @@
 // Desktop wallpaper: one background layer per monitor.
-// Source: settings `wallpaper.path`, else the path matugen's wallpaper template
-// writes (~/.local/state/quickshell/user/generated/wallpaper/path.txt, the same
-// file that drives the theme), watched so a new wallpaper cross-fades in.
+// Path from ThemeService.wallpaper (settings `wallpaper.path`); a new one
+// cross-fades in.
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 import qs.services
 
 Scope {
     id: root
 
-    readonly property string statePath: Quickshell.env("HOME") + "/.local/state/quickshell/user/generated/wallpaper/path.txt"
-    property string generatedPath: ""
-    readonly property string path: Settings.get("wallpaper.path", "") || generatedPath
-
-    FileView {
-        path: root.statePath
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: root.generatedPath = text().trim()
-    }
+    // Single source of truth for the wallpaper path.
+    readonly property string path: ThemeService.wallpaper
 
     Variants {
         model: Quickshell.screens
