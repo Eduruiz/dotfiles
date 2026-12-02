@@ -4,6 +4,10 @@
 hl.window_rule({ match = { class = ".*" }, no_blur = true })
 hl.window_rule({ match = { float = 0 }, no_shadow = true })
 
+-- Apps don't maximize themselves (kitty asks to on start, covering the
+-- tiles); Super+F fullscreen is unaffected
+hl.window_rule({ match = { class = ".*" }, suppress_event = "maximize" })
+
 -- Inactive windows slightly transparent, except calls/chat
 hl.window_rule({ match = { class = ".*" }, opacity = "1 0.9" })
 hl.window_rule({ match = { class = "^(discord)$" }, opacity = "1.0 override 1.0 override" })
@@ -35,8 +39,6 @@ hl.window_rule({ match = { class = "^(nm-connection-editor)$" }, center = true }
 
 -- casquinha updates terminal (pacman/flatpak output, sudo prompt)
 hl.window_rule({ match = { class = "^(casquinha-updates)$" }, float = true })
--- kitty asks to start maximized, which would win over the size
-hl.window_rule({ match = { class = "^(casquinha-updates)$" }, suppress_event = "maximize" })
 -- Same size as the drop-down terminal (special:dropinterm, gaps_out 180)
 hl.window_rule({ match = { class = "^(casquinha-updates)$" }, size = "monitor_w-360 monitor_h-400" })
 hl.window_rule({ match = { class = "^(casquinha-updates)$" }, center = true })
