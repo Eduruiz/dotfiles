@@ -1,0 +1,10 @@
+# greetd: casquinha-greeter in a small Hyprland, run as the `greeter` user.
+# Installed to /etc/greetd/config.toml by install.sh.
+
+[terminal]
+vt = 1
+
+[default_session]
+# A script, not an inline command: greetd runs it through a shell line
+command = "/etc/greetd/casquinha/greeter.sh"
+user = "greeter"

@@ -88,7 +88,7 @@ hl.config({
         workspace_swipe_create_new = true,
     },
     misc = {
-        background_color = "rgba(121318FF)",
+        background_color = "rgba(000000FF)", -- black, like the console and the greeter's fade
         disable_hyprland_logo = true,
         disable_splash_rendering = true,
         vrr = 0,

@@ -30,7 +30,7 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Background
             WlrLayershell.namespace: "casquinha-background"
-            color: Theme.background
+            color: "black"
 
             // Two images: the new one fades in over the old one.
             property bool showA: true
@@ -64,7 +64,8 @@ Scope {
                         easing.type: Easing.InOutQuad
                     }
                 }
-                opacity: win.showA ? 1 : 0
+                // Waits for the image so the first one fades in too (from black, at login)
+                opacity: win.showA && status === Image.Ready ? 1 : 0
                 onStatusChanged: if (status === Image.Ready && !win.showA)
                     win.showA = true
             }
@@ -82,7 +83,7 @@ Scope {
                         easing.type: Easing.InOutQuad
                     }
                 }
-                opacity: win.showA ? 0 : 1
+                opacity: !win.showA && status === Image.Ready ? 1 : 0
                 onStatusChanged: if (status === Image.Ready && win.showA)
                     win.showA = false
             }

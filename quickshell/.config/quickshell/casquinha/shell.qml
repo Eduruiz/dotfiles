@@ -20,27 +20,43 @@ import qs.modules.session
 import qs.modules.screenshot
 
 ShellRoot {
-    // Services that must exist from startup (QML singletons are created on
-    // first access): IPC targets, the notification server, OSD watchers.
-    Component.onCompleted: {
-        void BrightnessService.available;
-        void AudioService.volume;
-        void OsdService.shown;
-        void NotificationService.count;
-        void PowerService.actions;
-        void RecordService.recording;
-    }
-
+    // The wallpaper comes up first; everything else loads in the background
+    // right after (about 2 s at login), so the screen goes black → wallpaper
+    // → bar instead of staying black until the whole shell is ready.
     Background {}
-    Bar {}
-    QuickLauncher {}
-    AppDrawer {}
-    NotificationOverlay {}
-    OsdOverlay {}
-    ClipboardPanel {}
-    SessionMenu {}
-    ScreenshotManager {
-        id: screenshot
+
+    LazyLoader {
+        id: rest
+        loading: true
+
+        Scope {
+            // Exposed for the screenshot shortcuts below
+            readonly property alias screenshot: screenshot
+
+            // Services that must exist from startup (QML singletons are
+            // created on first access): IPC targets, the notification server,
+            // OSD watchers.
+            Component.onCompleted: {
+                void BrightnessService.available;
+                void AudioService.volume;
+                void OsdService.shown;
+                void NotificationService.count;
+                void PowerService.actions;
+                void RecordService.recording;
+                void GreeterSync.enabled;
+            }
+
+            Bar {}
+            QuickLauncher {}
+            AppDrawer {}
+            NotificationOverlay {}
+            OsdOverlay {}
+            ClipboardPanel {}
+            SessionMenu {}
+            ScreenshotManager {
+                id: screenshot
+            }
+        }
     }
 
     // qs -c casquinha ipc call media toggle
@@ -165,22 +181,22 @@ ShellRoot {
         appid: "casquinha"
         name: "screenshot"
         description: "Screenshot (region, window, screen, color)"
-        onPressed: screenshot.startCapture()
+        onPressed: rest.item?.screenshot.startCapture()
     }
     // Super+Shift+X: hl.dsp.global("casquinha:ocr") — select a region, text goes to the clipboard
     GlobalShortcut {
         appid: "casquinha"
         name: "ocr"
         description: "Copy text from a screen region (OCR)"
-        onPressed: screenshot.startCaptureWith("ocr")
+        onPressed: rest.item?.screenshot.startCaptureWith("ocr")
     }
     IpcHandler {
         target: "screenshot"
         function capture(): void {
-            screenshot.startCapture();
+            rest.item?.screenshot.startCapture();
         }
         function ocr(): void {
-            screenshot.startCaptureWith("ocr");
+            rest.item?.screenshot.startCaptureWith("ocr");
         }
     }
 
