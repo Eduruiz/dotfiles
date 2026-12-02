@@ -4,8 +4,19 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 
 Singleton {
+    // Monitor an overlay opens on: the focused one, captured when it opens.
+    // Overlays have one window per monitor and only that one shows (moving a
+    // mapped window to another screen crashes this Quickshell/Qt build).
+    property string launcherScreen: ""
+    property string clipboardScreen: ""
+
+    function focusedScreen() {
+        return Hyprland.focusedMonitor?.name ?? "";
+    }
+
     // "" (closed) | "quick" (Super launcher) | "drawer" (categorized app drawer)
     property string launcherMode: ""
     // Search text handed from the quick launcher to the drawer.
@@ -13,11 +24,15 @@ Singleton {
 
     function toggleLauncher() {
         clipboardOpen = false;
+        if (launcherMode === "")
+            launcherScreen = focusedScreen();
         launcherMode = launcherMode === "" ? "quick" : "";
     }
 
     function openDrawer(text) {
         handoffText = text ?? "";
+        if (launcherMode === "")
+            launcherScreen = focusedScreen();
         launcherMode = "drawer";
     }
 
@@ -25,6 +40,8 @@ Singleton {
     property bool clipboardOpen: false
 
     function toggleClipboard() {
+        if (!clipboardOpen)
+            clipboardScreen = focusedScreen();
         clipboardOpen = !clipboardOpen;
         if (clipboardOpen)
             launcherMode = "";

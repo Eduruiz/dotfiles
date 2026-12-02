@@ -11,341 +11,348 @@ import Quickshell.Hyprland
 import qs.services
 import qs.components
 
-PanelWindow {
-    id: win
+Scope {
+    Variants {
+        model: Quickshell.screens
 
-    readonly property bool shown: ShellState.clipboardOpen
-    property string searchText: ""
-    readonly property var results: {
-        const q = searchText.trim().toLowerCase();
-        const all = ClipboardService.entries;
-        if (q === "")
-            return all;
-        return all.filter(e => e.kind !== "image" && e.text.toLowerCase().includes(q));
-    }
+        PanelWindow {
+            id: win
 
-    screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
-
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-    exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "casquinha-clipboard"
-    WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    color: "transparent"
-    // Always mapped; transparent and click-through while closed.
-    visible: true
-    mask: shown ? null : passThrough
-    Region {
-        id: passThrough
-    }
-
-    function close() {
-        ShellState.clipboardOpen = false;
-    }
-
-    function copy(entry) {
-        if (!entry)
-            return;
-        ClipboardService.copy(entry);
-        close();
-    }
-
-    onShownChanged: {
-        if (shown) {
-            ClipboardService.refresh();
-            search.text = "";
-            searchText = "";
-            list.currentIndex = 0;
-            list.positionViewAtBeginning();
-            search.forceActiveFocus();
-        }
-    }
-    onResultsChanged: list.currentIndex = 0
-
-    Rectangle {
-        id: dim
-        anchors.fill: parent
-        color: "black"
-        opacity: win.shown ? 0.3 : 0
-        Behavior on opacity {
-            NumberAnimation {
-                duration: 160
+            required property var modelData
+            // One window per monitor; only the one the overlay opened on shows.
+            screen: modelData
+            readonly property bool shown: ShellState.clipboardOpen && ShellState.clipboardScreen === modelData.name
+            property string searchText: ""
+            readonly property var results: {
+                const q = searchText.trim().toLowerCase();
+                const all = ClipboardService.entries;
+                if (q === "")
+                    return all;
+                return all.filter(e => e.kind !== "image" && e.text.toLowerCase().includes(q));
             }
-        }
-        MouseArea {
-            anchors.fill: parent
-            onClicked: win.close()
-        }
-    }
 
-    Rectangle {
-        id: card
-        width: Math.min(680, win.width - 80)
-        height: content.implicitHeight + 24
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: win.height * 0.14 + (win.shown ? 0 : -16)
-        radius: 26
-        color: Theme.background
-        border.color: Theme.outline
-        border.width: 1
-        clip: true
-
-        opacity: win.shown ? 1 : 0
-        scale: win.shown ? 1 : 0.97
-        Behavior on opacity {
-            NumberAnimation {
-                duration: 160
+            anchors {
+                top: true
+                bottom: true
+                left: true
+                right: true
             }
-        }
-        Behavior on scale {
-            NumberAnimation {
-                duration: 220
-                easing.type: Easing.OutBack
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "casquinha-clipboard"
+            WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            color: "transparent"
+            // Always mapped; transparent and click-through while closed.
+            visible: true
+            mask: shown ? null : passThrough
+            Region {
+                id: passThrough
             }
-        }
-        Behavior on y {
-            NumberAnimation {
-                duration: 220
-                easing.type: Easing.OutCubic
+
+            function close() {
+                ShellState.clipboardOpen = false;
             }
-        }
 
-        MouseArea {
-            anchors.fill: parent
-        }
+            function copy(entry) {
+                if (!entry)
+                    return;
+                ClipboardService.copy(entry);
+                close();
+            }
 
-        ColumnLayout {
-            id: content
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: 12
-            spacing: 8
+            onShownChanged: {
+                if (shown) {
+                    ClipboardService.refresh();
+                    search.text = "";
+                    searchText = "";
+                    list.currentIndex = 0;
+                    list.positionViewAtBeginning();
+                    search.forceActiveFocus();
+                }
+            }
+            onResultsChanged: list.currentIndex = 0
 
-            // ---- Search field ----
             Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 52
-                radius: height / 2
-                color: Theme.surface
-
-                RowLayout {
+                id: dim
+                anchors.fill: parent
+                color: "black"
+                opacity: win.shown ? 0.3 : 0
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: 160
+                    }
+                }
+                MouseArea {
                     anchors.fill: parent
-                    anchors.leftMargin: 18
-                    anchors.rightMargin: 18
-                    spacing: 12
+                    onClicked: win.close()
+                }
+            }
 
-                    Icon {
-                        text: "content_paste"
-                        size: 22
-                        color: Theme.primary
+            Rectangle {
+                id: card
+                width: Math.min(680, win.width - 80)
+                height: content.implicitHeight + 24
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: win.height * 0.14 + (win.shown ? 0 : -16)
+                radius: 26
+                color: Theme.background
+                border.color: Theme.outline
+                border.width: 1
+                clip: true
+
+                opacity: win.shown ? 1 : 0
+                scale: win.shown ? 1 : 0.97
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: 160
                     }
+                }
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: 220
+                        easing.type: Easing.OutBack
+                    }
+                }
+                Behavior on y {
+                    NumberAnimation {
+                        duration: 220
+                        easing.type: Easing.OutCubic
+                    }
+                }
 
-                    TextInput {
-                        id: search
+                MouseArea {
+                    anchors.fill: parent
+                }
+
+                ColumnLayout {
+                    id: content
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: 12
+                    spacing: 8
+
+                    // ---- Search field ----
+                    Rectangle {
                         Layout.fillWidth: true
-                        color: Theme.text
-                        font.family: Theme.fontText
-                        font.pixelSize: Theme.fontSize + 3
-                        selectionColor: Theme.primaryContainer
-                        selectedTextColor: Theme.onPrimaryContainer
-                        clip: true
-                        onTextChanged: win.searchText = text
+                        Layout.preferredHeight: 52
+                        radius: height / 2
+                        color: Theme.surface
 
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: search.text === ""
-                            text: "Search clipboard…"
-                            color: Theme.textMuted
-                            font: search.font
-                        }
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 18
+                            anchors.rightMargin: 18
+                            spacing: 12
 
-                        Keys.onPressed: event => {
-                            switch (event.key) {
-                            case Qt.Key_Escape:
-                                win.close();
-                                break;
-                            case Qt.Key_Return:
-                            case Qt.Key_Enter:
-                                win.copy(win.results[list.currentIndex]);
-                                break;
-                            case Qt.Key_Down:
-                                list.incrementCurrentIndex();
-                                break;
-                            case Qt.Key_Up:
-                                list.decrementCurrentIndex();
-                                break;
-                            case Qt.Key_Delete:
-                                ClipboardService.remove(win.results[list.currentIndex]);
-                                break;
-                            default:
-                                return;
+                            Icon {
+                                text: "content_paste"
+                                size: 22
+                                color: Theme.primary
                             }
-                            event.accepted = true;
+
+                            TextInput {
+                                id: search
+                                Layout.fillWidth: true
+                                color: Theme.text
+                                font.family: Theme.fontText
+                                font.pixelSize: Theme.fontSize + 3
+                                selectionColor: Theme.primaryContainer
+                                selectedTextColor: Theme.onPrimaryContainer
+                                clip: true
+                                onTextChanged: win.searchText = text
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: search.text === ""
+                                    text: "Search clipboard…"
+                                    color: Theme.textMuted
+                                    font: search.font
+                                }
+
+                                Keys.onPressed: event => {
+                                    switch (event.key) {
+                                    case Qt.Key_Escape:
+                                        win.close();
+                                        break;
+                                    case Qt.Key_Return:
+                                    case Qt.Key_Enter:
+                                        win.copy(win.results[list.currentIndex]);
+                                        break;
+                                    case Qt.Key_Down:
+                                        list.incrementCurrentIndex();
+                                        break;
+                                    case Qt.Key_Up:
+                                        list.decrementCurrentIndex();
+                                        break;
+                                    case Qt.Key_Delete:
+                                        ClipboardService.remove(win.results[list.currentIndex]);
+                                        break;
+                                    default:
+                                        return;
+                                    }
+                                    event.accepted = true;
+                                }
+                            }
+
+                            Text {
+                                text: win.results.length + (win.results.length === 1 ? " item" : " items")
+                                color: Theme.textMuted
+                                font.family: Theme.fontText
+                                font.pixelSize: Theme.fontSize - 2
+                            }
                         }
                     }
 
+                    // ---- Entries ----
+                    ListView {
+                        id: list
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Math.min(contentHeight, 520)
+                        clip: true
+                        model: win.results
+                        spacing: 2
+                        boundsBehavior: Flickable.StopAtBounds
+                        highlightMoveDuration: 100
+                        highlightResizeDuration: 0
+                        highlight: Rectangle {
+                            radius: 16
+                            color: Theme.primaryContainer
+                        }
+                        ScrollBar.vertical: QsScrollBar {}
+
+                        delegate: Item {
+                            id: row
+                            required property var modelData
+                            required property int index
+                            readonly property bool current: ListView.isCurrentItem
+                            readonly property bool isImage: modelData.kind === "image"
+                            readonly property string thumb: ClipboardService.thumbnails[modelData.id] ?? ""
+                            width: list.width
+                            height: isImage ? 84 : 52
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 16
+                                color: rowMouse.containsMouse && !row.current ? Theme.surface : "transparent"
+                            }
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 14
+                                anchors.rightMargin: 12
+                                spacing: 14
+
+                                // Leading visual by kind
+                                Item {
+                                    Layout.preferredWidth: row.isImage ? 96 : 30
+                                    Layout.preferredHeight: row.isImage ? 68 : 30
+
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        visible: row.isImage
+                                        radius: 10
+                                        color: Theme.surfaceHigh
+                                        clip: true
+                                        Image {
+                                            anchors.fill: parent
+                                            source: row.thumb
+                                            fillMode: Image.PreserveAspectCrop
+                                            asynchronous: true
+                                            sourceSize.width: 192
+                                            sourceSize.height: 136
+                                        }
+                                    }
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        visible: row.modelData.kind === "color"
+                                        radius: 8
+                                        color: row.modelData.color ?? "transparent"
+                                        border.color: Theme.outline
+                                        border.width: 1
+                                    }
+                                    Icon {
+                                        anchors.centerIn: parent
+                                        visible: !row.isImage && row.modelData.kind !== "color"
+                                        text: row.modelData.kind === "link" ? "link" : row.modelData.kind === "path" ? "folder" : "notes"
+                                        size: 20
+                                        color: row.current ? Theme.onPrimaryContainer : Theme.textMuted
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: row.isImage ? "Image" : row.modelData.text
+                                        elide: Text.ElideRight
+                                        maximumLineCount: 2
+                                        wrapMode: Text.WrapAnywhere
+                                        textFormat: Text.PlainText
+                                        color: row.current ? Theme.onPrimaryContainer : Theme.text
+                                        font.family: row.modelData.kind === "text" ? Theme.fontText : Theme.fontMono
+                                        font.pixelSize: Theme.fontSize - 1
+                                    }
+                                    Text {
+                                        visible: row.isImage
+                                        text: [row.modelData.width && row.modelData.height ? `${row.modelData.width}×${row.modelData.height}` : "", row.modelData.format ?? "", row.modelData.size ?? ""].filter(x => x).join(" · ")
+                                        color: row.current ? Qt.alpha(Theme.onPrimaryContainer, 0.75) : Theme.textMuted
+                                        font.family: Theme.fontText
+                                        font.pixelSize: Theme.fontSize - 3
+                                    }
+                                }
+
+                                // Remove button (on hover / current row)
+                                IconButton {
+                                    visible: row.current || rowMouse.containsMouse
+                                    icon: "delete"
+                                    size: 30
+                                    iconColor: row.current ? Theme.onPrimaryContainer : Theme.textMuted
+                                    hoverColor: Qt.alpha(Theme.error, 0.2)
+                                    onClicked: ClipboardService.remove(row.modelData)
+                                }
+                            }
+
+                            MouseArea {
+                                id: rowMouse
+                                anchors.fill: parent
+                                anchors.rightMargin: 48
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                property point last: Qt.point(-1, -1)
+                                onPositionChanged: mouse => {
+                                    const p = mapToItem(null, mouse.x, mouse.y);
+                                    if (last.x >= 0 && (p.x !== last.x || p.y !== last.y))
+                                        list.currentIndex = row.index;
+                                    last = p;
+                                }
+                                onClicked: win.copy(row.modelData)
+                            }
+                        }
+                    }
+
+                    // ---- Empty state / hints ----
                     Text {
-                        text: win.results.length + (win.results.length === 1 ? " item" : " items")
+                        Layout.fillWidth: true
+                        Layout.topMargin: 6
+                        Layout.bottomMargin: 6
+                        visible: win.results.length === 0
+                        horizontalAlignment: Text.AlignHCenter
+                        text: ClipboardService.missing ? "cliphist isn't installed" : win.searchText !== "" ? "Nothing matches" : "Clipboard history is empty"
                         color: Theme.textMuted
                         font.family: Theme.fontText
                         font.pixelSize: Theme.fontSize - 2
                     }
-                }
-            }
-
-            // ---- Entries ----
-            ListView {
-                id: list
-                Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(contentHeight, 520)
-                clip: true
-                model: win.results
-                spacing: 2
-                boundsBehavior: Flickable.StopAtBounds
-                highlightMoveDuration: 100
-                highlightResizeDuration: 0
-                highlight: Rectangle {
-                    radius: 16
-                    color: Theme.primaryContainer
-                }
-                ScrollBar.vertical: QsScrollBar {}
-
-                delegate: Item {
-                    id: row
-                    required property var modelData
-                    required property int index
-                    readonly property bool current: ListView.isCurrentItem
-                    readonly property bool isImage: modelData.kind === "image"
-                    readonly property string thumb: ClipboardService.thumbnails[modelData.id] ?? ""
-                    width: list.width
-                    height: isImage ? 84 : 52
-
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: 16
-                        color: rowMouse.containsMouse && !row.current ? Theme.surface : "transparent"
-                    }
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 12
-                        spacing: 14
-
-                        // Leading visual by kind
-                        Item {
-                            Layout.preferredWidth: row.isImage ? 96 : 30
-                            Layout.preferredHeight: row.isImage ? 68 : 30
-
-                            Rectangle {
-                                anchors.fill: parent
-                                visible: row.isImage
-                                radius: 10
-                                color: Theme.surfaceHigh
-                                clip: true
-                                Image {
-                                    anchors.fill: parent
-                                    source: row.thumb
-                                    fillMode: Image.PreserveAspectCrop
-                                    asynchronous: true
-                                    sourceSize.width: 192
-                                    sourceSize.height: 136
-                                }
-                            }
-                            Rectangle {
-                                anchors.fill: parent
-                                visible: row.modelData.kind === "color"
-                                radius: 8
-                                color: row.modelData.color ?? "transparent"
-                                border.color: Theme.outline
-                                border.width: 1
-                            }
-                            Icon {
-                                anchors.centerIn: parent
-                                visible: !row.isImage && row.modelData.kind !== "color"
-                                text: row.modelData.kind === "link" ? "link" : row.modelData.kind === "path" ? "folder" : "notes"
-                                size: 20
-                                color: row.current ? Theme.onPrimaryContainer : Theme.textMuted
-                            }
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 2
-                            Text {
-                                Layout.fillWidth: true
-                                text: row.isImage ? "Image" : row.modelData.text
-                                elide: Text.ElideRight
-                                maximumLineCount: 2
-                                wrapMode: Text.WrapAnywhere
-                                textFormat: Text.PlainText
-                                color: row.current ? Theme.onPrimaryContainer : Theme.text
-                                font.family: row.modelData.kind === "text" ? Theme.fontText : Theme.fontMono
-                                font.pixelSize: Theme.fontSize - 1
-                            }
-                            Text {
-                                visible: row.isImage
-                                text: [row.modelData.width && row.modelData.height ? `${row.modelData.width}×${row.modelData.height}` : "", row.modelData.format ?? "", row.modelData.size ?? ""].filter(x => x).join(" · ")
-                                color: row.current ? Qt.alpha(Theme.onPrimaryContainer, 0.75) : Theme.textMuted
-                                font.family: Theme.fontText
-                                font.pixelSize: Theme.fontSize - 3
-                            }
-                        }
-
-                        // Remove button (on hover / current row)
-                        IconButton {
-                            visible: row.current || rowMouse.containsMouse
-                            icon: "delete"
-                            size: 30
-                            iconColor: row.current ? Theme.onPrimaryContainer : Theme.textMuted
-                            hoverColor: Qt.alpha(Theme.error, 0.2)
-                            onClicked: ClipboardService.remove(row.modelData)
-                        }
-                    }
-
-                    MouseArea {
-                        id: rowMouse
-                        anchors.fill: parent
-                        anchors.rightMargin: 48
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        property point last: Qt.point(-1, -1)
-                        onPositionChanged: mouse => {
-                            const p = mapToItem(null, mouse.x, mouse.y);
-                            if (last.x >= 0 && (p.x !== last.x || p.y !== last.y))
-                                list.currentIndex = row.index;
-                            last = p;
-                        }
-                        onClicked: win.copy(row.modelData)
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.bottomMargin: 2
+                        text: "↵ copy   ·   del remove   ·   esc close"
+                        color: Theme.textMuted
+                        font.family: Theme.fontText
+                        font.pixelSize: Theme.fontSize - 4
                     }
                 }
-            }
-
-            // ---- Empty state / hints ----
-            Text {
-                Layout.fillWidth: true
-                Layout.topMargin: 6
-                Layout.bottomMargin: 6
-                visible: win.results.length === 0
-                horizontalAlignment: Text.AlignHCenter
-                text: ClipboardService.missing ? "cliphist isn't installed" : win.searchText !== "" ? "Nothing matches" : "Clipboard history is empty"
-                color: Theme.textMuted
-                font.family: Theme.fontText
-                font.pixelSize: Theme.fontSize - 2
-            }
-            Text {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.bottomMargin: 2
-                text: "↵ copy   ·   del remove   ·   esc close"
-                color: Theme.textMuted
-                font.family: Theme.fontText
-                font.pixelSize: Theme.fontSize - 4
             }
         }
     }

@@ -22,7 +22,10 @@ Item {
     readonly property real shown: mouse.pressed ? mouse.dragValue : Math.max(0, Math.min(1, value))
     property real phase: 0
     // Amplitude animates between 0 (paused = straight line) and full (playing).
-    property real amp: playing ? amplitude : 0
+    // Plain value, not a binding: animations don't break bindings, so a binding
+    // here would snap to each new value and fight the animation (back-and-forth).
+    property real amp: 0
+    Component.onCompleted: amp = playing ? amplitude : 0
     // (no Behavior on custom properties: it crashes this Quickshell/Qt build)
     onPlayingChanged: {
         ampAnim.to = playing ? amplitude : 0;

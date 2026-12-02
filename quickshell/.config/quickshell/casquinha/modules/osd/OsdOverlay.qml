@@ -13,16 +13,11 @@ import qs.components.osd
 Scope {
     id: root
 
-    // Focused monitor when it opened, or every monitor (osd.monitor)
-    readonly property var screens: {
-        if (Theme.osdMonitor === "all")
-            return Quickshell.screens;
-        const focused = Quickshell.screens.filter(s => s.name === OsdService.screenName);
-        return focused.length > 0 ? focused : [Quickshell.screens[0]];
-    }
-
+    // casquinha: one window per monitor, always (a stable model). Each shows
+    // only while the OSD is mapped on its monitor (or on all, osd.monitor).
+    // Moving windows between screens crashes this Quickshell/Qt build.
     Variants {
-        model: root.screens
+        model: Quickshell.screens
 
         PanelWindow {
             id: osdWindow
@@ -60,6 +55,7 @@ Scope {
                 })
 
             screen: modelData
+            visible: OsdService.mapped && (Theme.osdMonitor === "all" || modelData.name === OsdService.screenName)
 
             anchors.top: edge === "top"
             anchors.bottom: edge === "bottom"

@@ -67,9 +67,16 @@ PopupWindow {
         readonly property color targetAccent: Qt.hsla(popup.hue, popup.sat, 0.76, 1)
         readonly property color targetOnAccent: Qt.hsla(popup.hue, popup.sat, 0.14, 1)
         readonly property color targetTint: Qt.hsla(popup.hue, popup.sat * 0.5, 0.10, 1)
-        property color accent: targetAccent
-        property color onAccent: targetOnAccent
-        property color tint: targetTint
+        // Plain values (not bindings), set once and then only animated: a binding
+        // would snap to each target and fight the animation.
+        property color accent: "transparent"
+        property color accentFg: "transparent" // not "onAccent": on+Capital reads as a signal handler
+        property color tint: "transparent"
+        Component.onCompleted: {
+            accent = targetAccent;
+            accentFg = targetOnAccent;
+            tint = targetTint;
+        }
 
         onTargetAccentChanged: {
             accentAnim.to = targetAccent;
@@ -92,7 +99,7 @@ PopupWindow {
         ColorAnimation {
             id: onAccentAnim
             target: pal
-            property: "onAccent"
+            property: "accentFg"
             duration: 500
         }
         ColorAnimation {
@@ -267,7 +274,7 @@ PopupWindow {
                             anchors.centerIn: parent
                             text: parent.modelData.isPlaying ? "graphic_eq" : "music_note"
                             size: 15
-                            color: parent.current ? pal.onAccent : pal.accent
+                            color: parent.current ? pal.accentFg : pal.accent
                         }
                         MouseArea {
                             anchors.fill: parent
@@ -426,7 +433,7 @@ PopupWindow {
                     accent: true
                     size: 54
                     accentColor: pal.accent
-                    onAccentColor: pal.onAccent
+                    onAccentColor: pal.accentFg
                     enabled: popup.player?.canTogglePlaying ?? false
                     onClicked: popup.player.togglePlaying()
                 }

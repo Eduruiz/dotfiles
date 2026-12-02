@@ -16,6 +16,7 @@ import qs.modules.launcher
 import qs.modules.notifications
 import qs.modules.osd
 import qs.modules.clipboard
+import qs.modules.session
 
 ShellRoot {
     // Services that must exist from startup (QML singletons are created on
@@ -25,6 +26,7 @@ ShellRoot {
         void AudioService.volume;
         void OsdService.shown;
         void NotificationService.count;
+        void PowerService.actions;
     }
 
     Background {}
@@ -34,6 +36,7 @@ ShellRoot {
     NotificationOverlay {}
     OsdOverlay {}
     ClipboardPanel {}
+    SessionMenu {}
 
     // qs -c casquinha ipc call media toggle
     IpcHandler {
@@ -142,5 +145,13 @@ ShellRoot {
         function wallpaper(path: string): void {
             ThemeService.setWallpaper(path);
         }
+    }
+
+    // Ctrl+Alt+Delete: hl.dsp.global("casquinha:session") / qs -c casquinha ipc call power toggle
+    GlobalShortcut {
+        appid: "casquinha"
+        name: "session"
+        description: "Toggle session menu"
+        onPressed: PowerService.toggle()
     }
 }
