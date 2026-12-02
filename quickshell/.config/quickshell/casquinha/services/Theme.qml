@@ -60,7 +60,9 @@ Singleton {
     readonly property color errorColor: error
     readonly property color textReverseColor: onPrimary
     readonly property color cardColor: surfaceHigh
+    readonly property color surface0Color: surface
     readonly property color surface1Color: surface
+    readonly property color scrimColor: Qt.rgba(0, 0, 0, 1)
     readonly property color backgroundColor: background
     readonly property color mutedColor: outline
     readonly property color warningColor: pick("warning", "#e0af68")
@@ -113,5 +115,16 @@ Singleton {
     readonly property real brightnessStep: Settings.get("brightness.step", 5) / 100
     readonly property bool brightnessDdc: Settings.get("brightness.ddc", true)
     readonly property int brightnessPollInterval: 0
+    // Screenshot (lyne-dots names)
+    readonly property bool screenshotAnimations: Settings.get("screenshot.animations", true)
+    readonly property real screenshotDim: Settings.get("screenshot.dim", 60) / 100
+    readonly property string screenshotMode: Settings.get("screenshot.mode", "region")
+    readonly property bool screenshotGuides: Settings.get("screenshot.guides", true)
+    readonly property bool screenshotHints: Settings.get("screenshot.hints", true)
+    readonly property string screenshotAction: Settings.get("screenshot.action", "save")
+    readonly property string screenshotFolder: Settings.get("screenshot.folder", "")
+    readonly property string screenshotFilename: Settings.get("screenshot.filename", "Screenshot_%Y-%m-%d_%H-%M-%S")
+    readonly property string screenshotColorFormat: Settings.get("screenshot.colorFormat", "hex")
+    readonly property var screenshotOcrLanguages: Settings.get("screenshot.ocrLanguages", ["eng", "por"])
     readonly property real audioMaxVolume: Settings.get("audio.maxVolume", 150) / 100
 }

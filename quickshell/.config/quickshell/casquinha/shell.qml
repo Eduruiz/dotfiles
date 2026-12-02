@@ -17,6 +17,7 @@ import qs.modules.notifications
 import qs.modules.osd
 import qs.modules.clipboard
 import qs.modules.session
+import qs.modules.screenshot
 
 ShellRoot {
     // Services that must exist from startup (QML singletons are created on
@@ -37,6 +38,9 @@ ShellRoot {
     OsdOverlay {}
     ClipboardPanel {}
     SessionMenu {}
+    ScreenshotManager {
+        id: screenshot
+    }
 
     // qs -c casquinha ipc call media toggle
     IpcHandler {
@@ -153,5 +157,29 @@ ShellRoot {
         name: "session"
         description: "Toggle session menu"
         onPressed: PowerService.toggle()
+    }
+
+    // Super+Shift+S: hl.dsp.global("casquinha:screenshot")
+    GlobalShortcut {
+        appid: "casquinha"
+        name: "screenshot"
+        description: "Screenshot (region, window, screen, color)"
+        onPressed: screenshot.startCapture()
+    }
+    // Super+Shift+X: hl.dsp.global("casquinha:ocr") — select a region, text goes to the clipboard
+    GlobalShortcut {
+        appid: "casquinha"
+        name: "ocr"
+        description: "Copy text from a screen region (OCR)"
+        onPressed: screenshot.startCaptureWith("ocr")
+    }
+    IpcHandler {
+        target: "screenshot"
+        function capture(): void {
+            screenshot.startCapture();
+        }
+        function ocr(): void {
+            screenshot.startCaptureWith("ocr");
+        }
     }
 }
