@@ -80,7 +80,7 @@ Variants {
                 }
                 BarIsland {
                     id: mediaIsland
-                    visible: media.active
+                    shown: media.active
                     Media {
                         id: media
                         anchors.verticalCenter: parent.verticalCenter
@@ -108,13 +108,13 @@ Variants {
                 spacing: 6
 
                 BarIsland {
-                    visible: ScreenShareService.sharing
+                    shown: ScreenShareService.sharing
                     ShareIndicator {
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }
                 BarIsland {
-                    visible: RecordService.busy
+                    shown: RecordService.busy
                     RecordIndicator {
                         anchors.verticalCenter: parent.verticalCenter
                     }
@@ -125,7 +125,7 @@ Variants {
                     }
                 }
                 BarIsland {
-                    visible: tray.hasItems
+                    shown: tray.hasItems
                     Tray {
                         id: tray
                         anchors.verticalCenter: parent.verticalCenter
