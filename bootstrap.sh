@@ -1,6 +1,6 @@
 #!/bin/sh
 # Sets a machine up from these dotfiles: Arch packages, config links (stow),
-# the system pieces (pacman hook, UI font, greeter, logind), services,
+# the system pieces (pacman hook, UI font, greeter, logind, iwd for Wi-Fi), services,
 # Flatpak apps, mise tools, icon theme and cursor, desktop defaults.
 #
 # Run it as your user from a base Arch install (archinstall: user, network,
@@ -74,6 +74,7 @@ sudo system/pacman/install.sh
 sudo system/fonts/install.sh
 sudo system/greetd/install.sh
 sudo install -Dm644 system/logind/lid.conf /etc/systemd/logind.conf.d/lid.conf
+sudo install -Dm644 system/networkmanager/wifi_backend.conf /etc/NetworkManager/conf.d/wifi_backend.conf
 [ "$(readlink /etc/resolv.conf)" = /run/systemd/resolve/stub-resolv.conf ] ||
     sudo ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
 
