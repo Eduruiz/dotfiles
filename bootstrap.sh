@@ -104,6 +104,8 @@ run_bus sh -c '
     $s font-name "Google Sans Flex Medium 11"
     $s document-font-name "Google Sans Flex 11"
     $s monospace-font-name "JetBrainsMono Nerd Font 11"
+    # Thunar: each folder keeps its own view (icons, list...)
+    xfconf-query -c thunar -p /misc-directory-specific-settings -n -t bool -s true
 '
 xdg-mime default thunar.desktop inode/directory
 xdg-mime default org.pwmt.zathura.desktop application/pdf

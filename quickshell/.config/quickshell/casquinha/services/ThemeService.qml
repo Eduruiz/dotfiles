@@ -296,7 +296,11 @@ Singleton {
         // views (Thunar's file list) paint the whole accent under it: every
         // selection gets the accent with its own text color
         const gtk3Selection = "\n.view:selected, iconview:selected, treeview.view:selected, .view text:selected, iconview text:selected, flowbox flowboxchild:selected {\n  background-color: @accent_bg_color;\n  color: @accent_fg_color;\n}\n";
-        writer.write(root.gtk3Css, css + gtk3Selection, root.gtk3Css + ".before-casquinha", root.thunarReloadCmd);
+        // Thunar: room between the menu bar and the window's rounded top
+        // corners, and one side margin for menu, toolbar, places and files
+        // (the places pane's padding painted like its list)
+        const gtk3Thunar = "\nwindow.thunar menubar {\n  padding: 6px 15px 2px;\n}\nwindow.thunar toolbar {\n  padding-left: 15px;\n  padding-right: 15px;\n}\nwindow.thunar .sidebar {\n  padding-left: 15px;\n  background-color: @view_bg_color;\n}\nwindow.thunar .standard-view {\n  padding-right: 15px;\n}\n";
+        writer.write(root.gtk3Css, css + gtk3Selection + gtk3Thunar, root.gtk3Css + ".before-casquinha", root.thunarReloadCmd);
         writer.write(root.gtk4Css, css, root.gtk4Css + ".before-casquinha", "");
     }
 
