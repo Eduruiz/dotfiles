@@ -5,6 +5,7 @@ adw-gtk-theme
 alsa-utils
 android-udev
 archlinux-keyring
+ark
 audacity
 autoconf
 automake
@@ -149,10 +150,7 @@ mpv
 mtpfs
 muparser
 nano
-nautilus
 ncdu
-nemo
-nemo-fileroller
 neovim
 networkmanager
 nicotine+
@@ -206,7 +204,6 @@ qt5-xmlpatterns
 qt6-multimedia-ffmpeg
 qt6ct
 quickshell
-ranger
 rclone
 reflector
 rink
@@ -222,7 +219,6 @@ spirv-llvm-translator
 stow
 sudo
 sunshine
-sushi
 sysfsutils
 systemd
 systemd-sysvcompat
@@ -234,6 +230,8 @@ texinfo
 the_silver_searcher
 thefuck
 throttled
+thunar
+thunar-archive-plugin
 tmux
 traceroute
 transmission-cli
@@ -264,10 +262,12 @@ wireplumber
 wl-clipboard
 wol
 wpa_supplicant
+xarchiver
 xdg-desktop-portal-hyprland
 xfsprogs
 xorg-mkfontscale
 yarn
+yazi
 yt-dlp
 zathura
 zathura-pdf-mupdf
