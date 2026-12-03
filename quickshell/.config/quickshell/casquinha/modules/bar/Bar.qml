@@ -1,8 +1,10 @@
 // Top bar: one instance per monitor.
 // Left: workspaces + media | Center: clock | Right: resources, tray, status.
+// It slides down and fades in as the shell starts (after the wallpaper).
 
 import QtQuick
 import Quickshell
+import Quickshell.Wayland
 import qs.services
 import qs.components
 import qs.modules.media
@@ -26,6 +28,8 @@ Variants {
         }
         implicitHeight: Theme.barHeight
         color: "transparent"
+        // casquinha-* layers have Hyprland's animation off (rules.lua)
+        WlrLayershell.namespace: "casquinha-bar"
 
         QuickSettingsPanel {
             screen: bar.modelData
@@ -58,11 +62,40 @@ Variants {
         }
 
         Rectangle {
+            id: content
             anchors.fill: parent
             color: Theme.background
             Behavior on color {
                 ColorAnimation {
                     duration: Theme.colorAnimMs
+                }
+            }
+
+            // Entrance: 0 → 1 once the bar is up, and again at each unlock
+            // (hidden under the lock, so it comes in as the desktop shows)
+            property real entered: 0
+            opacity: entered
+            transform: Translate {
+                y: (content.entered - 1) * content.height
+            }
+            NumberAnimation {
+                id: enter
+                target: content
+                property: "entered"
+                to: 1
+                duration: 450
+                easing.type: Easing.OutCubic
+            }
+            Component.onCompleted: if (!LockService.locked)
+                enter.start()
+            Connections {
+                target: LockService
+                function onLockedChanged() {
+                    enter.stop();
+                    if (LockService.locked)
+                        content.entered = 0;
+                    else
+                        enter.start();
                 }
             }
 
