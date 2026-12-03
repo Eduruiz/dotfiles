@@ -81,6 +81,14 @@ ColumnLayout {
                 onToggled: NotificationService.toggleDnd()
             }
         }
+        SettingsRow {
+            title: "Private while sharing the screen"
+            description: "Popups on a shared screen show only the app; a shared window doesn't show them anyway"
+            QsSwitch {
+                checked: ScreenShareService.privatePopups
+                onToggled: Settings.set("share.privatePopups", checked)
+            }
+        }
     }
 
     SettingsSection {

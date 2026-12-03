@@ -1,6 +1,7 @@
 // Ported from lyne-dots (https://github.com/caioax/lyne-dots, GPL-3.0), adapted for casquinha.
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 import qs.services
@@ -14,7 +15,9 @@ Item {
     required property var modelData
     readonly property var notif: modelData
     readonly property color tint: notif.isCritical ? Theme.errorColor : Theme.accentColor
-    readonly property bool wantsKeyboard: content.replyWantsKeyboard
+    readonly property bool wantsKeyboard: !privateMode && content.replyWantsKeyboard
+    // casquinha: this monitor is being shared, the card shows only the app
+    property bool privateMode: false
 
     // 1 = off screen to the right, 0 = in place. Slides in on creation and
     // out while the service plays the exit (notif.exiting)
@@ -65,7 +68,7 @@ Item {
         target: root.notif
         property: "held"
         // Opened (expanded), it stays until closed or collapsed
-        value: hover.hovered || content.replyFocused || dragArea.drag.active || content.expanded
+        value: hover.hovered || dragArea.drag.active || (!root.privateMode && (content.replyFocused || content.expanded))
     }
 
     // The card clips its children: its shadow follows it from outside
@@ -88,7 +91,7 @@ Item {
         id: card
 
         width: parent.width
-        height: content.implicitHeight + Theme.padding * 4
+        height: (root.privateMode ? privateRow.implicitHeight : content.implicitHeight) + Theme.padding * 4
 
         // Opening and closing the conversation ease the card
         Behavior on height {
@@ -162,6 +165,7 @@ Item {
 
         NotificationContent {
             id: content
+            visible: !root.privateMode
 
             anchors.left: parent.left
             anchors.right: parent.right
@@ -170,6 +174,48 @@ Item {
             notif: root.notif
             closeShown: hover.hovered
             onCloseClicked: NotificationService.dismissConversation(NotificationService.conversationKey(root.notif))
+        }
+
+        // While the screen is shared: the app and its icon, nothing it said
+        RowLayout {
+            id: privateRow
+            visible: root.privateMode
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: Theme.padding * 2
+            spacing: Theme.spacing + Theme.padding
+
+            NotificationIcon {
+                notif: root.notif
+                showImage: false
+            }
+            Column {
+                Layout.fillWidth: true
+                spacing: Math.round(Theme.padding / 3)
+                Text {
+                    width: parent.width
+                    text: root.notif.appName || I18n.tr("Notification")
+                    elide: Text.ElideRight
+                    font.family: Theme.font
+                    font.pixelSize: Theme.fontSizeNormal
+                    font.bold: true
+                    color: root.notif.isCritical ? Theme.errorColor : Theme.textColor
+                }
+                Text {
+                    width: parent.width
+                    text: I18n.tr("Hidden while sharing your screen")
+                    elide: Text.ElideRight
+                    font.family: Theme.font
+                    font.pixelSize: Theme.fontSizeSmall
+                    color: Theme.subtextColor
+                }
+            }
+            Icon {
+                text: "visibility_off"
+                size: Theme.fontSizeIconSmall
+                color: Theme.subtextColor
+            }
         }
 
         // Time left before the popup goes to the history

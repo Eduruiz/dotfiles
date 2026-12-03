@@ -108,6 +108,12 @@ Variants {
                 spacing: 6
 
                 BarIsland {
+                    visible: ScreenShareService.sharing
+                    ShareIndicator {
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+                BarIsland {
                     visible: RecordService.busy
                     RecordIndicator {
                         anchors.verticalCenter: parent.verticalCenter

@@ -106,6 +106,7 @@ Scope {
                     id: popup
 
                     width: list.width
+                    privateMode: ScreenShareService.isPrivate(root.modelData.name)
                     onWantsKeyboardChanged: {
                         if (wantsKeyboard)
                             root.keyboardOwner = popup;

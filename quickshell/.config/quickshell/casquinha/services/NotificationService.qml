@@ -276,6 +276,8 @@ Singleton {
                 root._sortList();
             }
             root._trimHistory();
+            if (!notif.lastGeneration)
+                ScreenShareService.noteNotification();
 
             // Notifications restored after a reload go straight to history,
             // and so do new ones while it is open (critical ones still pop up)
