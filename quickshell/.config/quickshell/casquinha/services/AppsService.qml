@@ -109,12 +109,35 @@ Singleton {
         const sig = list.map(a => a.id + "|" + a.name + "|" + a.icon).join("\n");
         if (sig === root._signature)
             return;
+        const firstLoad = root._signature === "";
         root._signature = sig;
         root.apps = list;
         root.iconCache = {};
         root.revision += 1;
+        if (!firstLoad)
+            root.reloadIconTheme();
     }
     property string _signature: ""
+
+    // Qt keeps icon lookups for the life of the process, misses included: an
+    // app installed with casquinha running kept a broken icon until a
+    // restart. qt6ct (QT_QPA_PLATFORMTHEME) reloads its settings ~3s after
+    // something changes in its config dir, and that makes Qt drop the cache;
+    // a file created and removed there sets it off. Then the icons are looked
+    // up again (revision).
+    function reloadIconTheme() {
+        Quickshell.execDetached(["sh", "-c", 'f="${XDG_CONFIG_HOME:-$HOME/.config}/qt6ct/.casquinha-icons"; : > "$f"; rm -f "$f"']);
+        iconReloadTimer.restart();
+    }
+
+    Timer {
+        id: iconReloadTimer
+        interval: 4500
+        onTriggered: {
+            root.iconCache = {};
+            root.revision += 1;
+        }
+    }
 
     Timer {
         id: refreshTimer
@@ -208,6 +231,7 @@ Singleton {
     }
 
     function iconFor(entry) {
+        root.revision; // looked up again when the icon theme reloads
         const icon = entry?.icon ?? "";
         // Absolute paths are used as-is (iconPath's fallback suffix breaks them).
         if (icon.startsWith("/"))
