@@ -27,4 +27,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("~/.dropbox-dist/dropboxd")
     -- Thunar stays loaded (icons included): its windows open at once
     hl.exec_cmd("thunar --daemon")
+
+    -- A fresh install (bootstrap.sh) leaves its manual steps in a file
+    -- (a click on the notification opens it)
+    hl.exec_cmd([[sleep 5; f="${XDG_STATE_HOME:-$HOME/.local/state}/bootstrap-next-steps.txt"; [ -f "$f" ] && [ -n "$(notify-send -a Setup -A default=Open "Setup isn't finished" "Steps left by hand in $f; delete the file when done")" ] && gnome-text-editor "$f"]])
 end)
