@@ -8,3 +8,10 @@ vt = 1
 # A script, not an inline command: greetd runs it through a shell line
 command = "/etc/greetd/casquinha/greeter.sh"
 user = "greeter"
+
+# Boot: log in on its own, straight into a locked session (session-locked.sh)
+# so there's one compositor from boot to the desktop. install.sh fills in
+# the user. Only once per boot: after a logout the login screen above shows.
+[initial_session]
+command = "/etc/greetd/casquinha/session-locked.sh"
+user = "@USER@"

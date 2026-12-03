@@ -15,8 +15,10 @@ dotfiles=$(dirname "$(dirname "$here")")
 dest=/etc/greetd/casquinha
 
 install -Dm644 "$here/config.toml" /etc/greetd/config.toml
+sed -i "s/@USER@/$user/" /etc/greetd/config.toml
 install -Dm644 "$here/hyprland.lua" "$dest/hyprland.lua"
 install -Dm755 "$here/session.sh" "$dest/session.sh"
+install -Dm755 "$here/session-locked.sh" "$dest/session-locked.sh"
 install -Dm755 "$here/greeter.sh" "$dest/greeter.sh"
 install -Dm644 "$dotfiles/hypr/.config/hypr/conf/monitors.lua" "$dest/conf/monitors.lua"
 
