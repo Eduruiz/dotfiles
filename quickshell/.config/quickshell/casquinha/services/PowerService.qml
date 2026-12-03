@@ -292,8 +292,7 @@ Singleton {
         const systemctl = args => Quickshell.execDetached(["systemctl"].concat(args, inhibitors.length > 0 ? ["-i"] : []));
         switch (id) {
         case "lock":
-            // hypridle runs lock_cmd (hyprlock) on lock-session.
-            Quickshell.execDetached(["loginctl", "lock-session"]);
+            LockService.lock();
             break;
         case "logout":
             Quickshell.execDetached(["bash", "-c", "hyprctl dispatch 'hl.dsp.exit()' || loginctl terminate-user \"$USER\""]);

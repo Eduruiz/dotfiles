@@ -20,8 +20,12 @@ import qs.modules.session
 import qs.modules.screenshot
 import qs.modules.settings
 import qs.modules.record
+import qs.modules.lock
 
 ShellRoot {
+    // First, so a boot that starts locked locks before anything shows
+    LockScreen {}
+
     // The wallpaper comes up first; everything else loads in the background
     // right after (about 2 s at login), so the screen goes black → wallpaper
     // → bar instead of staying black until the whole shell is ready.
@@ -133,6 +137,17 @@ ShellRoot {
         name: "settings"
         description: "Toggle the settings window"
         onPressed: ShellState.toggleSettings("")
+    }
+    // qs -c casquinha ipc call lock lock (hypridle's lock_cmd); after a
+    // crash with the session locked, this puts a lock screen back
+    IpcHandler {
+        target: "lock"
+        function lock(): void {
+            LockService.lock();
+        }
+        function status(): string {
+            return LockService.locked ? "locked" : "unlocked";
+        }
     }
     IpcHandler {
         target: "settings"
