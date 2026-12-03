@@ -31,3 +31,6 @@ zathura/.config/zathura/casquinha-colors
 
 # Written by casquinha (ThemeService) when stow folds ~/.config/yazi
 yazi/.config/yazi/flavors/
+
+# Written by casquinha (ThemeService)
+kitty/.config/kitty/current-theme.conf

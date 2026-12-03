@@ -28,3 +28,23 @@ tags
 [._]*.un~
 
 # End of https://www.gitignore.io/api/vim,linux
+
+.cfg
+
+# IDE directories
+.vscode/
+.idea/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Tool-specific directories
+.kombai/
+.playwright-mcp/
+.claude/
+
+.playwright-cli
+
+CLAUDE.md
+
