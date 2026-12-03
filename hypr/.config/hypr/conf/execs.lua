@@ -25,4 +25,6 @@ hl.on("hyprland.start", function()
     -- Apps
     -- Dropbox: the official client, self-updating (docs/apps-manuais.md)
     hl.exec_cmd("~/.dropbox-dist/dropboxd")
+    -- Thunar stays loaded (icons included): its windows open at once
+    hl.exec_cmd("thunar --daemon")
 end)

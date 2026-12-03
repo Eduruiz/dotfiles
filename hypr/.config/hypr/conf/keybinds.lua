@@ -3,6 +3,8 @@
 local terminal = "kitty"
 local browser = "gtk-launch com.google.Chrome"
 local taskManager = "gnome-system-monitor"
+local fileManager = "thunar"
+local terminalFileManager = terminal .. " yazi"
 
 local function shell(name)
     return hl.dsp.global("casquinha:" .. name)
@@ -233,6 +235,8 @@ hl.bind("SUPER + T", scratchApp("dropinterm", terminal), { description = "Worksp
 hl.bind("SUPER + Return", hl.dsp.exec_cmd(terminal), { description = "App: Terminal" })
 hl.bind("CTRL + ALT + T", hl.dsp.exec_cmd(terminal))
 hl.bind("SUPER + W", hl.dsp.exec_cmd(browser), { description = "App: Browser" })
+hl.bind("SUPER + B", hl.dsp.exec_cmd(fileManager), { description = "App: Browse files" })
+hl.bind("SUPER + ALT + B", hl.dsp.exec_cmd(terminalFileManager), { description = "App: Browse files (yazi)" })
 hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd(taskManager), { description = "App: Task manager" })
 
 ------------------------------------------------------------------ Session
