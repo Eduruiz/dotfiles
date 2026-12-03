@@ -43,7 +43,6 @@ docker-compose
 dosfstools
 e2fsprogs
 elinks
-evince
 evtest
 ex-vi-compat
 exfatprogs
@@ -149,7 +148,6 @@ mopidy
 mpv
 mtpfs
 muparser
-mupdf
 nano
 nautilus
 ncdu
@@ -271,5 +269,7 @@ xfsprogs
 xorg-mkfontscale
 yarn
 yt-dlp
+zathura
+zathura-pdf-mupdf
 zip
 zsh
