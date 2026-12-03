@@ -25,3 +25,6 @@ __pycache__/
 # OS
 .DS_Store
 Thumbs.db
+
+# Written by casquinha (ThemeService) when stow folds ~/.config/zathura
+zathura/.config/zathura/casquinha-colors

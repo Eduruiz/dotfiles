@@ -167,6 +167,11 @@ ColumnLayout {
                     key: "theme.applyHyprtoolkit",
                     title: "Hyprland dialogs",
                     description: "Password prompts (polkit) and other hypr* windows"
+                },
+                {
+                    key: "theme.applyZathura",
+                    title: "Zathura",
+                    description: "PDF viewer; the page itself follows with Ctrl+R"
                 }
             ]
 
