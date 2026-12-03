@@ -16,11 +16,13 @@ pragma ComponentBehavior: Bound
 // Qt colors (qt6ct color scheme, used with the Fusion style; KDE apps such as
 // Dolphin through a KDE color scheme put into kdeglobals), hyprtoolkit apps
 // (hyprpolkitagent and other hypr* GUIs), Zathura (an include of its zathurarc),
-// yazi (a flavor its theme.toml picks).
+// yazi (a flavor its theme.toml picks), folder icons (Tela's, recolored into
+// the icon theme Casquinha-accent, which the Casquinha theme inherits).
 //
 // Settings (~/.config/casquinha/settings.json):
 //   theme.mode "auto"|"preset", theme.preset, theme.prefer ("dominant" or a matugen --prefer value),
 //   theme.applyKitty, theme.applyNeovim, theme.applyGtk, theme.applyQt, theme.applyHyprtoolkit, theme.applyZathura, theme.applyYazi,
+//   theme.applyIcons,
 //   wallpaper.path
 
 import QtQuick
@@ -54,6 +56,7 @@ Singleton {
     readonly property string zathuraColors: home + "/.config/zathura/casquinha-colors"
     // yazi's theme.toml (dotfiles) picks this flavor
     readonly property string yaziFlavor: home + "/.config/yazi/flavors/casquinha.yazi/flavor.toml"
+    readonly property string iconAccentScript: Qt.resolvedUrl("../scripts/icon-accent.sh").toString().replace("file://", "")
 
     readonly property string mode: Settings.get("theme.mode", "auto")
     readonly property string preset: Settings.get("theme.preset", "tokyonight")
@@ -71,6 +74,7 @@ Singleton {
     readonly property bool applyHyprtoolkit: Settings.get("theme.applyHyprtoolkit", true)
     readonly property bool applyZathura: Settings.get("theme.applyZathura", true)
     readonly property bool applyYazi: Settings.get("theme.applyYazi", true)
+    readonly property bool applyIcons: Settings.get("theme.applyIcons", true)
 
     // Wallpaper (an image or a video, see WallpaperService)
     readonly property string wallpaper: Settings.get("wallpaper.path", "")
@@ -208,6 +212,10 @@ Singleton {
             writeYaziFlavor();
         else
             removeYaziFlavor();
+        if (root.applyIcons)
+            writeIconAccent();
+        else
+            removeIconAccent();
     }
 
     // Hyprland keeps eval'd colors only in memory: re-send after a reload.
@@ -599,6 +607,19 @@ Singleton {
 
     function removeYaziFlavor(): void {
         Quickshell.execDetached(["rm", "-f", root.yaziFlavor]);
+    }
+
+    // Folder icons in the accent, the folder's glyph in the text drawn over
+    // the accent (light accents would hide a white one). Open GTK windows
+    // pick the new icons up; Thunar's idle daemon is restarted like for the
+    // GTK CSS.
+    function writeIconAccent(): void {
+        const p = root.palette;
+        Quickshell.execDetached(["sh", "-c", '"$1" "$2" "$3" && { ' + root.thunarReloadCmd + '; }; true', "sh", root.iconAccentScript, p.accent, p.textReverse]);
+    }
+
+    function removeIconAccent(): void {
+        Quickshell.execDetached(["sh", "-c", '"$1" --remove && { ' + root.thunarReloadCmd + '; }; true', "sh", root.iconAccentScript]);
     }
 
     // Small queue of file writes: atomic replace, optional one-time backup of

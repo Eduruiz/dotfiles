@@ -177,6 +177,11 @@ ColumnLayout {
                     key: "theme.applyYazi",
                     title: "yazi",
                     description: "Terminal file manager: tabs, borders, the hovered row"
+                },
+                {
+                    key: "theme.applyIcons",
+                    title: "Folder icons",
+                    description: "Tela's folders and drives in the accent"
                 }
             ]
 
