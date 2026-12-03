@@ -78,8 +78,14 @@ sudo system/fonts/install.sh
 sudo system/greetd/install.sh
 sudo install -Dm644 system/logind/lid.conf /etc/systemd/logind.conf.d/lid.conf
 sudo install -Dm644 system/networkmanager/wifi_backend.conf /etc/NetworkManager/conf.d/wifi_backend.conf
-[ "$(readlink /etc/resolv.conf)" = /run/systemd/resolve/stub-resolv.conf ] ||
+# DNS through systemd-resolved: it must be running before resolv.conf points
+# at it, and NetworkManager only hands it the DNS servers after a restart
+if [ "$(readlink /etc/resolv.conf)" != /run/systemd/resolve/stub-resolv.conf ]; then
+    sudo systemctl enable --now systemd-resolved
     sudo ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+    sudo systemctl restart NetworkManager
+    nm-online -q -t 60 || echo "network not back yet" >&2
+fi
 
 step "Services"
 # Enabled, not started: they come up on the next boot (greetd would take
@@ -122,11 +128,22 @@ if [ "$(getent passwd "$USER" | cut -d: -f7)" != /usr/bin/zsh ]; then
     chsh -s /usr/bin/zsh
 fi
 
-step "Done. By hand, after a reboot into Hyprland:"
-cat <<'EOF'
-  - Hyprland plugin (workspace overview):
+# Kept in a file too: the reboot clears this console, and Hyprland shows a
+# notification at login while the file is there (hypr/conf/execs.lua)
+next_steps="${XDG_STATE_HOME:-$HOME/.local/state}/bootstrap-next-steps.txt"
+mkdir -p "$(dirname "$next_steps")"
+cat >"$next_steps" <<'EOF'
+Left to do by hand, from Hyprland:
+
+  - Hyprland plugin (workspace overview; until then Hyprland lists
+    "unknown config key plugin.scrolloverview..." errors):
       hyprpm update && hyprpm add https://github.com/yayuuu/hyprland-scroll-overview && hyprpm enable scrolloverview
   - Dropbox: dropbox.com/install-linux, then sign in (started by hypr/conf/execs.lua)
   - Tailscale: sudo tailscale up
   - Apps outside pacman/Flathub/mise: see "Manual installs" in the README
+
+When all is done, delete this file; the login notification stops with it:
+      rm ~/.local/state/bootstrap-next-steps.txt
 EOF
+step "Done. Reboot; then the steps below, also in $next_steps"
+cat "$next_steps"
