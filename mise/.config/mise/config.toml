@@ -3,3 +3,5 @@ idiomatic_version_file_enable_tools = ["node"]
 
 [tools]
 node = "24"
+# Outside a project; each site pins its own (mise.toml, as on Netlify)
+hugo-extended = "latest"
