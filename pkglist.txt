@@ -80,6 +80,7 @@ gnome-text-editor
 gnumeric
 gpu-screen-recorder
 greetd
+greetd-agreety
 grep
 grim
 groff
@@ -122,6 +123,7 @@ libretro-genesis-plus-gx
 libretro-snes9x
 libtool
 libva-utils
+libvpl
 licenses
 linux
 linux-firmware
@@ -140,6 +142,7 @@ man-pages
 mariadb
 matugen
 mdadm
+mesa
 mise
 moonlight-qt
 mopidy
@@ -149,9 +152,11 @@ muparser
 nano
 ncdu
 neovim
+netavark
 networkmanager
 nicotine+
 nodejs-lts-jod
+noto-fonts
 noto-fonts-cjk
 noto-fonts-emoji
 ntfs-3g
@@ -166,9 +171,11 @@ papirus-icon-theme
 patch
 pciutils
 perl
+phonon-qt6-vlc
 picard
 pipewire
 pipewire-alsa
+pipewire-jack
 pipewire-pulse
 pkgconf
 playerctl
@@ -203,6 +210,7 @@ reflector
 rink
 ripgrep
 ruby
+runc
 s-nail
 satty
 sed
@@ -219,6 +227,7 @@ systemd-sysvcompat
 tailscale
 tar
 telegram-desktop
+tesseract-data-eng
 tesseract-data-por
 texinfo
 the_silver_searcher
