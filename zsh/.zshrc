@@ -52,8 +52,6 @@ export ZSH=$HOME/.oh-my-zsh
 # Add wisely, as too many plugins slow down shell startup.
 plugins=(
     archlinux
-    composer
-    artisan
     docker
     common-aliases
     fzf
@@ -63,8 +61,6 @@ plugins=(
     npm
     sudo
     z
-    zsh-syntax-highlighting
-    zsh-autosuggestions
     )
 
 # User configuration
@@ -75,10 +71,14 @@ export PATH=~/.npm-global/bin:$PATH
 NPM_PACKAGES="${HOME}/.npm-packages"
 export MANPATH="${MANPATH-$(manpath)}:$NPM_PACKAGES/share/man"
 # export PATH="$PATH:$(ruby -e 'print Gem.user_dir')/bin"
-export PATH="$PATH":/home/eduruiz/.bin
+export PATH="$PATH:$HOME/.bin"
 # export MANPATH="/usr/local/man:$MANPATH"
 
 source $ZSH/oh-my-zsh.sh
+# From pacman (zsh-autosuggestions); syntax highlighting is loaded last, at
+# the end of this file, as its docs ask
+[[ -r /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ]] &&
+    source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
 eval "$(mise activate zsh)"
 
 # You may need to manually set your language environment
@@ -170,9 +170,13 @@ source "${ZSH_CUSTOM:-$ZSH/custom}/themes/powerlevel10k/powerlevel10k.zsh-theme"
 eval $(thefuck --alias)
 
 # Added by CodeRabbit CLI installer
-export PATH="/home/eduruiz/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
 
 export PATH="$PATH:$NPM_PACKAGES/bin"
 
 # Preserve MANPATH if you already defined it somewhere in your config.
 # Otherwise, fall back to `manpath` so we can inherit from `/etc/manpath`.
+
+# Last: it wraps the widgets defined above (pacman: zsh-syntax-highlighting)
+[[ -r /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] &&
+    source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh

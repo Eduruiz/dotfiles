@@ -10,7 +10,7 @@ My Arch Linux setup: Hyprland with **casquinha**, my own [Quickshell](https://qu
 |---|---|
 | `hypr` | Hyprland (Lua config): keybinds, rules, monitors, autostart |
 | `quickshell` | casquinha and its greeter |
-| `kitty`, `zsh`, `tmux`, `nvim` | Terminal, shell, multiplexer, editor |
+| `kitty`, `zsh`, `p10k`, `tmux`, `nvim` | Terminal, shell (oh-my-zsh + powerlevel10k prompt), multiplexer, editor |
 | `gtk`, `qt6ct`, `icons`, `fontconfig` | Toolkit settings, the Casquinha icon theme (over Tela), font defaults |
 | `zathura`, `yazi` | PDF viewer, terminal file manager (Thunar is the graphical one) |
 | `mise` | Global dev tool versions (node, hugo...); projects pin their own |
@@ -36,6 +36,7 @@ The theme follows the wallpaper (matugen) into Hyprland, kitty, Neovim, GTK, Qt 
 
 - installs `pkglist.txt` (pacman);
 - links the configs (stow);
+- clones oh-my-zsh and powerlevel10k;
 - installs the Tela icon theme (pinned commit) and the Bibata cursor (hash-checked);
 - installs the system pieces: pacman hook, Google Sans Flex for every user, greeter, logind lid settings;
 - enables the services;
@@ -50,7 +51,7 @@ It can be run again at any time: each step skips or redoes what's already there.
 
 - **Hyprland plugin** (workspace overview), from a Hyprland session:
   ```bash
-  hyprpm update && hyprpm add https://github.com/yayuuu/hyprland-scroll-overview && hyprpm enable scrolloverview
+  hyprpm update && { hyprpm list | grep -q scrolloverview || hyprpm add https://github.com/yayuuu/hyprland-scroll-overview; } && hyprpm enable scrolloverview && hyprpm reload && hyprctl reload
   ```
 - **Tailscale:** `sudo tailscale up`
 - **Dropbox:** the official Linux install (dropbox.com/install-linux), then sign in; `hypr/conf/execs.lua` starts it.

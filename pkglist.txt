@@ -273,3 +273,5 @@ zathura
 zathura-pdf-mupdf
 zip
 zsh
+zsh-autosuggestions
+zsh-syntax-highlighting

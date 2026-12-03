@@ -18,7 +18,7 @@ cd "$dotfiles"
 # Config packages linked into ~. systemd goes file by file (--no-folding):
 # `systemctl --user enable` writes into ~/.config/systemd/user, which must
 # not end up a link into the repo.
-stow_packages="ctags fcitx5 fontconfig git gtk hypr icons kitty local mise nvim profile qt6ct quickshell scripts yazi zathura zsh"
+stow_packages="ctags fcitx5 fontconfig git gtk hypr icons kitty local mise nvim p10k profile qt6ct quickshell scripts yazi zathura zsh"
 stow_unfolded="systemd"
 
 system_services="NetworkManager bluetooth systemd-resolved systemd-timesyncd tailscaled paccache.timer greetd"
@@ -46,6 +46,13 @@ step "Config links (stow)"
 # move those away (or delete them) and run again.
 stow --restow $stow_packages
 stow --restow --no-folding $stow_unfolded
+
+step "zsh: oh-my-zsh and powerlevel10k"
+# Neither is in the Arch repos; both update themselves through git
+# (omz update; git pull in the theme). The plugins come from pacman.
+[ -d "$HOME/.oh-my-zsh/.git" ] || git clone -q --depth 1 https://github.com/ohmyzsh/ohmyzsh.git "$HOME/.oh-my-zsh"
+p10k_dir="$HOME/.oh-my-zsh/custom/themes/powerlevel10k"
+[ -d "$p10k_dir/.git" ] || git clone -q --depth 1 https://github.com/romkatv/powerlevel10k.git "$p10k_dir"
 
 step "Icon theme (Tela $tela_commit)"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -137,7 +144,7 @@ Left to do by hand, from Hyprland:
 
   - Hyprland plugin (workspace overview; until then Hyprland lists
     "unknown config key plugin.scrolloverview..." errors):
-      hyprpm update && hyprpm add https://github.com/yayuuu/hyprland-scroll-overview && hyprpm enable scrolloverview
+      hyprpm update && { hyprpm list | grep -q scrolloverview || hyprpm add https://github.com/yayuuu/hyprland-scroll-overview; } && hyprpm enable scrolloverview && hyprpm reload && hyprctl reload
   - Dropbox: dropbox.com/install-linux, then sign in (started by hypr/conf/execs.lua)
   - Tailscale: sudo tailscale up
   - Apps outside pacman/Flathub/mise: see "Manual installs" in the README
