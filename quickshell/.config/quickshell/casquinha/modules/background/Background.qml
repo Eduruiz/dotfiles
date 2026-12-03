@@ -1,11 +1,17 @@
 // Desktop wallpaper: one background layer per monitor.
 // Path from ThemeService.wallpaper (settings `wallpaper.path`), fitted by
 // WallpaperService.fill; a new one cross-fades in.
+//
+// A video pauses where it can't be seen: on a monitor whose workspace has a
+// fullscreen (or maximized) window, and everywhere while the session is
+// locked (the lock screen plays its own).
 
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import qs.services
+import qs.components
 
 Scope {
     id: root
@@ -36,21 +42,44 @@ Scope {
             // over the old one; the old slot is emptied after the fade, so a
             // reload (fit change) never brings back the previous wallpaper.
             property bool showA: false
-            property Image pending: null
-            readonly property Image shown: showA ? a : b
+            property WallpaperView pending: null
+            readonly property WallpaperView shown: showA ? a : b
+
+            // A fullscreen workspace covers the video once it has slid in
+            // (Hyprland's workspaces animation, 700 ms): pausing waits for
+            // that, playing again doesn't
+            readonly property bool fullscreen: Hyprland.monitorFor(win.modelData)?.activeWorkspace?.hasFullscreen ?? false
+            property bool covered: false
+            onFullscreenChanged: {
+                if (fullscreen) {
+                    coverDelay.restart();
+                } else {
+                    coverDelay.stop();
+                    covered = false;
+                }
+            }
+            Timer {
+                id: coverDelay
+                interval: 800
+                onTriggered: win.covered = win.fullscreen
+            }
+            // Back to playing as the password is accepted, so it has caught up
+            // by the time the lock goes away
+            readonly property bool playing: !covered && (!LockService.locked || LockService.status === "done")
+            // Catching up with the lock screen's video happens under the lock
+            readonly property bool catchUp: LockService.locked
 
             function show(src) {
                 if (src === "")
                     return;
-                const url = "file://" + src;
-                if (!pending && shown.source.toString() === url)
+                if (!pending && shown.path === src)
                     return;
                 const next = showA ? b : a;
                 pending = next;
-                if (next.source.toString() === url && next.status === Image.Ready)
+                if (next.path === src && next.ready)
                     finish();
                 else
-                    next.source = url;
+                    next.path = src;
             }
 
             function finish() {
@@ -63,7 +92,7 @@ Scope {
                 id: clearOld
                 interval: 700
                 onTriggered: if (!win.pending)
-                    (win.showA ? b : a).source = ""
+                    (win.showA ? b : a).path = ""
             }
 
             Connections {
@@ -74,16 +103,12 @@ Scope {
             }
             Component.onCompleted: show(root.path)
 
-            Image {
+            WallpaperView {
                 id: a
                 anchors.fill: parent
-                fillMode: WallpaperService.fillMode(WallpaperService.fill)
-                asynchronous: true
-                cache: false
-                // Keeps the picture while a fit change reloads it
-                retainWhileLoading: true
-                // "center" shows the image at its own size
-                sourceSize: WallpaperService.fill === "center" ? undefined : Qt.size(win.width, win.height)
+                // The incoming one starts during the fade, the outgoing one stops
+                playing: win.playing && (win.showA || win.pending === a)
+                catchUp: win.catchUp
                 // The first one fades in from black too (at login)
                 opacity: win.showA ? 1 : 0
                 Behavior on opacity {
@@ -92,17 +117,14 @@ Scope {
                         easing.type: Easing.InOutQuad
                     }
                 }
-                onStatusChanged: if (status === Image.Ready && win.pending === a)
+                onReadyChanged: if (ready && win.pending === a)
                     win.finish()
             }
-            Image {
+            WallpaperView {
                 id: b
                 anchors.fill: parent
-                fillMode: WallpaperService.fillMode(WallpaperService.fill)
-                asynchronous: true
-                cache: false
-                retainWhileLoading: true
-                sourceSize: WallpaperService.fill === "center" ? undefined : Qt.size(win.width, win.height)
+                playing: win.playing && (!win.showA || win.pending === b)
+                catchUp: win.catchUp
                 opacity: win.showA ? 0 : 1
                 Behavior on opacity {
                     NumberAnimation {
@@ -110,7 +132,7 @@ Scope {
                         easing.type: Easing.InOutQuad
                     }
                 }
-                onStatusChanged: if (status === Image.Ready && win.pending === b)
+                onReadyChanged: if (ready && win.pending === b)
                     win.finish()
             }
         }

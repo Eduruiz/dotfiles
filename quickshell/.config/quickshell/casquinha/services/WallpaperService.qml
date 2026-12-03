@@ -1,10 +1,14 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
 
-// Wallpapers available to pick (images in wallpaper.folder, default
-// ~/Wallpapers) and how the wallpaper fits the screen (wallpaper.fill:
-// cover | contain | stretch | center, like CSS background-size). The
-// current wallpaper itself is ThemeService.wallpaper.
+// Wallpapers available to pick (images and videos in wallpaper.folder,
+// default ~/Wallpapers) and how the wallpaper fits the screen
+// (wallpaper.fill: cover | contain | stretch | center, like CSS
+// background-size). The current wallpaper itself is ThemeService.wallpaper.
+//
+// A video plays muted and in a loop (components/WallpaperView). Its poster,
+// the first frame (scripts/wallpaper-poster.sh), stands for it wherever a
+// still is needed: colors, thumbnails, the login screen.
 
 import QtQuick
 import Quickshell
@@ -16,8 +20,25 @@ Singleton {
     readonly property string folder: Settings.get("wallpaper.folder", "") || Quickshell.env("HOME") + "/Wallpapers"
     readonly property string fill: Settings.get("wallpaper.fill", "cover")
 
-    // Absolute paths, sorted by name
+    // Absolute paths, sorted by name (videos too)
     property var images: []
+
+    readonly property string posterScript: Qt.resolvedUrl("../scripts/wallpaper-poster.sh").toString().replace("file://", "")
+    readonly property string posterDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/casquinha/posters"
+
+    function isVideo(path: string): bool {
+        return /\.(mp4|m4v|webm|mkv|mov)$/i.test(path);
+    }
+
+    // Where wallpaper-poster.sh puts a video's poster (the md5 of its path)
+    function poster(path: string): string {
+        return `${posterDir}/${Qt.md5(path)}.jpg`;
+    }
+
+    // The image to show for a wallpaper: itself, or a video's poster
+    function still(path: string): string {
+        return isVideo(path) ? poster(path) : path;
+    }
 
     readonly property var fills: [
         {
@@ -59,9 +80,16 @@ Singleton {
     Component.onCompleted: refresh()
 
     // Files whose content is an image (names don't always have an extension)
+    // or a video with a known extension (isVideo), whose posters are made
+    // before the list comes back
     Process {
         id: lister
-        command: ["sh", "-c", 'find "$1" -maxdepth 1 -type f -exec file --mime-type -0 {} + 2>/dev/null | tr "\\0" "\\t" | awk -F "\\t" "\\$2 ~ /image\\// { print \\$1 }" | sort', "sh", root.folder]
+        command: ["sh", "-c", 'find "$1" -maxdepth 1 -type f -exec file --mime-type -0 {} + 2>/dev/null | tr "\\0" "\\t" | sort | while IFS="$(printf "\\t")" read -r f mime; do
+    case "$mime" in
+    *image/*) echo "$f" ;;
+    *video/*) case "$f" in *.[mM][pP]4 | *.[mM]4[vV] | *.[wW][eE][bB][mM] | *.[mM][kK][vV] | *.[mM][oO][vV]) "$2" "$f" >/dev/null && echo "$f" ;; esac ;;
+    esac
+done', "sh", root.folder, root.posterScript]
         stdout: StdioCollector {
             onStreamFinished: root.images = text.split("\n").filter(l => l !== "")
         }

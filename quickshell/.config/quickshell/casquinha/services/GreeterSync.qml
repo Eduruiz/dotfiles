@@ -8,6 +8,7 @@ pragma ComponentBehavior: Bound
 //
 //   /var/lib/casquinha-greeter/greeter.json   { user, monitor, palette, weather }
 //   /var/lib/casquinha-greeter/wallpaper      copy of the current wallpaper
+//                                             (a video's poster)
 //
 // The directory is created (owned by this user) by system/greetd/install.sh;
 // when it's missing or not writable nothing is written.
@@ -58,17 +59,20 @@ Singleton {
     function write(): void {
         if (!root.enabled || writer.running)
             return;
-        writer.command = ["sh", "-c", root.script, "sh", root.dir, JSON.stringify(root.data, null, 2) + "\n", root.wallpaper];
+        writer.command = ["sh", "-c", root.script, "sh", root.dir, JSON.stringify(root.data, null, 2) + "\n", root.wallpaper, WallpaperService.isVideo(root.wallpaper) ? WallpaperService.posterScript : ""];
         writer.running = true;
     }
 
     // Writes through a temp file + rename so the greeter never reads half a
-    // file; the wallpaper is copied only when it changed
+    // file; the wallpaper is copied only when it changed. $4: the poster
+    // script, for a video
     readonly property string script: 'd=$1
 [ -d "$d" ] && [ -w "$d" ] || exit 0
 printf %s "$2" > "$d/greeter.json.tmp" && mv -f "$d/greeter.json.tmp" "$d/greeter.json"
-if [ -f "$3" ] && ! cmp -s "$3" "$d/wallpaper"; then
-    cp -f "$3" "$d/wallpaper.tmp" && mv -f "$d/wallpaper.tmp" "$d/wallpaper"
+w=$3
+[ -n "$4" ] && w=$("$4" "$3")
+if [ -f "$w" ] && ! cmp -s "$w" "$d/wallpaper"; then
+    cp -f "$w" "$d/wallpaper.tmp" && mv -f "$d/wallpaper.tmp" "$d/wallpaper"
 fi'
 
     Process {

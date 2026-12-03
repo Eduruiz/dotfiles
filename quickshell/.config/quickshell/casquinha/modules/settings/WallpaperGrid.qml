@@ -1,4 +1,5 @@
-// Thumbnails of WallpaperService.images; the selected one has a check.
+// Thumbnails of WallpaperService.images (a video's poster, with a badge);
+// the selected one has a check.
 // Keyboard: arrows/hjkl move in the grid, Enter/Space pick.
 
 pragma ComponentBehavior: Bound
@@ -46,7 +47,7 @@ GridLayout {
 
                 Image {
                     anchors.fill: parent
-                    source: "file://" + tile.modelData
+                    source: "file://" + WallpaperService.still(tile.modelData)
                     sourceSize: Qt.size(320, 180)
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
@@ -84,6 +85,24 @@ GridLayout {
                     color: Theme.text
                     font.family: Theme.fontText
                     font.pixelSize: Theme.fontSize - 4
+                }
+            }
+
+            // Video badge
+            Rectangle {
+                visible: WallpaperService.isVideo(tile.modelData)
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.margins: 8
+                width: 24
+                height: 24
+                radius: 12
+                color: Qt.alpha(Theme.background, 0.8)
+                Icon {
+                    anchors.centerIn: parent
+                    text: "play_arrow"
+                    size: 16
+                    color: Theme.text
                 }
             }
 

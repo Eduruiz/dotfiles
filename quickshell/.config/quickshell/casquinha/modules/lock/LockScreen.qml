@@ -6,7 +6,8 @@ pragma ComponentBehavior: Bound
 // field and power buttons; the cursor is moved there so it has the keyboard.
 //
 // The wallpaper is the desktop's, so unlocking only fades the clock and the
-// field away and the desktop is there under it.
+// field away and the desktop is there under it (a video picks up the same
+// moment, WallpaperView).
 
 import QtQuick
 import QtQuick.Effects
@@ -27,14 +28,11 @@ Scope {
             readonly property bool primary: screen?.name === LockService.primaryMonitor
             color: "black"
 
-            // Wallpaper: the same image (and size) as the desktop's, so it
-            // comes from the cache with no black frame
-            Image {
+            // Wallpaper: the desktop's, a video plays here while the
+            // desktop's pauses under the lock (same clock: no jump)
+            WallpaperView {
                 anchors.fill: parent
-                source: ThemeService.wallpaper ? "file://" + ThemeService.wallpaper : ""
-                fillMode: WallpaperService.fillMode(WallpaperService.fill)
-                sourceSize: WallpaperService.fill === "center" ? undefined : Qt.size(surface.width, surface.height)
-                retainWhileLoading: true
+                path: ThemeService.wallpaper
             }
 
             Loader {

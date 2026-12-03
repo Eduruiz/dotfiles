@@ -108,7 +108,9 @@ Singleton {
         if (!path)
             return;
         const pick = root.prefer === "dominant" ? ["--source-color-index", "0"] : ["--prefer", root.prefer];
-        matugen.command = ["matugen", "image", path, "-m", "dark", "-c", root.matugenConfig].concat(pick);
+        const args = ["-m", "dark", "-c", root.matugenConfig].concat(pick);
+        // A video: colors from its poster (made first when missing)
+        matugen.command = WallpaperService.isVideo(path) ? ["sh", "-c", 'p=$("$1" "$2") && shift 2 && exec matugen image "$p" "$@"', "sh", WallpaperService.posterScript, path].concat(args) : ["matugen", "image", path].concat(args);
         matugen.running = true;
     }
 
