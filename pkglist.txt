@@ -51,6 +51,7 @@ fcitx5-gtk
 fcitx5-qt
 fd
 feh
+ffmpegthumbnailer
 file
 filesystem
 filezilla
@@ -233,6 +234,7 @@ tree-sitter-cli
 ttf-jetbrains-mono-nerd
 ttf-liberation
 ttf-material-symbols-variable
+tumbler
 unicode-emoji
 unrar
 unzip
