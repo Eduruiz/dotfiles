@@ -1,0 +1,17 @@
+# breeze-dark with a few app icons swapped. Papirus (redrawn icons for
+# thousands of apps) made every GTK4 app take ~1.3s more to open; this
+# keeps the lookup small. An icon goes in scalable/apps under the name the
+# app's .desktop asks for (Icon=). Icons taken from Papirus are GPL-3.0
+# (github.com/PapirusDevelopmentTeam/papirus-icon-theme).
+[Icon Theme]
+Name=Casquinha
+Comment=breeze-dark with a few icons swapped
+Inherits=breeze-dark,hicolor
+Directories=scalable/apps
+
+[scalable/apps]
+Size=48
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Applications
