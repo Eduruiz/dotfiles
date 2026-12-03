@@ -1,0 +1,13 @@
+# Keeps the dotfiles' pkglist.txt in step with the system after each
+# transaction; installed by ./install.sh.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Updating the dotfiles package list...
+When = PostTransaction
+Exec = /etc/pacman.d/hooks.bin/pkglist-sync
