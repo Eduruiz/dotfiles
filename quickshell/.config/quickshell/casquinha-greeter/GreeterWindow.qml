@@ -273,11 +273,18 @@ PanelWindow {
                     readonly property bool busy: win.greeter.status === "busy" || win.greeter.status === "done"
 
                     Text {
+                        id: submitIcon
                         anchors.centerIn: parent
                         text: submit.busy ? "progress_activity" : "arrow_forward"
                         color: input.text !== "" || submit.busy ? win.colors.onPrimary : win.colors.textMuted
                         font.family: win.colors.fontIcon
                         font.pixelSize: 22
+                        // Spinning text is jagged: drawn into a smoothed,
+                        // multisampled layer while it turns
+                        layer.enabled: submit.busy
+                        layer.smooth: true
+                        layer.samples: 4
+                        antialiasing: true
 
                         RotationAnimation on rotation {
                             running: submit.busy
@@ -285,7 +292,8 @@ PanelWindow {
                             to: 360
                             duration: 900
                             loops: Animation.Infinite
-                            onStopped: parent.rotation = 0
+                            // The arrow comes back upright
+                            onStopped: submitIcon.rotation = 0
                         }
                     }
 
