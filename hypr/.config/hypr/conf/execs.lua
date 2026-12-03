@@ -23,5 +23,6 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("hyprpm reload")
 
     -- Apps
-    hl.exec_cmd("dropbox")
+    -- Dropbox: the official client, self-updating (docs/apps-manuais.md)
+    hl.exec_cmd("~/.dropbox-dist/dropboxd")
 end)
