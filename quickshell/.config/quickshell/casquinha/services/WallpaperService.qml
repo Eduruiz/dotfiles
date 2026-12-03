@@ -90,8 +90,14 @@ Singleton {
     *video/*) case "$f" in *.[mM][pP]4 | *.[mM]4[vV] | *.[wW][eE][bB][mM] | *.[mM][kK][vV] | *.[mM][oO][vV]) "$2" "$f" >/dev/null && echo "$f" ;; esac ;;
     esac
 done', "sh", root.folder, root.posterScript]
+        // A list that didn't change is kept: a new one would rebuild the
+        // picker's tiles and decode every thumbnail again
         stdout: StdioCollector {
-            onStreamFinished: root.images = text.split("\n").filter(l => l !== "")
+            onStreamFinished: {
+                const list = text.split("\n").filter(l => l !== "");
+                if (list.join("\n") !== root.images.join("\n"))
+                    root.images = list;
+            }
         }
     }
 }

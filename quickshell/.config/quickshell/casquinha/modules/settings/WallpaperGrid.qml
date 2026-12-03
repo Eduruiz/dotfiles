@@ -1,6 +1,7 @@
 // Thumbnails of WallpaperService.images (a video's poster, with a badge);
 // the selected one has a check.
-// Keyboard: arrows/hjkl move in the grid, Enter/Space pick.
+// Keyboard: arrows/hjkl move in the grid, Enter/Space pick. The folder is
+// read again each time the picker shows.
 
 pragma ComponentBehavior: Bound
 
@@ -18,6 +19,11 @@ GridLayout {
 
     Layout.fillWidth: true
     columns: 4
+
+    // The folder is read again whenever the picker shows (files added since)
+    Component.onCompleted: WallpaperService.refresh()
+    onVisibleChanged: if (visible)
+        WallpaperService.refresh()
     columnSpacing: 10
     rowSpacing: 10
 
