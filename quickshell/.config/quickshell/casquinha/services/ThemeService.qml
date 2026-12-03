@@ -59,11 +59,8 @@ Singleton {
     readonly property bool applyQt: Settings.get("theme.applyQt", true)
     readonly property bool applyHyprtoolkit: Settings.get("theme.applyHyprtoolkit", true)
 
-    // Wallpaper: explicit setting, else the last one matugen saw from ii's
-    // state file (transition only; casquinha writes wallpaper.path itself).
-    readonly property string legacyWallpaperFile: home + "/.local/state/quickshell/user/generated/wallpaper/path.txt"
-    property string legacyWallpaper: ""
-    readonly property string wallpaper: Settings.get("wallpaper.path", "") || legacyWallpaper
+    // Wallpaper (an image or a video, see WallpaperService)
+    readonly property string wallpaper: Settings.get("wallpaper.path", "")
 
     // Current theme data. `palette` keys (lyne format): background, surface0-3,
     // text, textReverse, subtext, subtextReverse, accent, success, warning,
@@ -343,11 +340,6 @@ Singleton {
     }
 
     // ------------------------------------------------------------ startup
-
-    FileView {
-        path: root.legacyWallpaperFile
-        onLoaded: root.legacyWallpaper = text().trim()
-    }
 
     // Apply once at startup, when settings are read and (for wallpaper
     // colors) the wallpaper path is known.
