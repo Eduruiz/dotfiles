@@ -486,7 +486,7 @@ PopupWindow {
                     visible: popup.player?.shuffleSupported ?? false
                     active: popup.player?.shuffle ?? false
                     activeColor: Qt.alpha(pal.accent, 0.25)
-                    onActiveColor: pal.accent
+                    activeIconColor: pal.accent
                     hoverColor: Qt.alpha(Theme.text, 0.1)
                     onClicked: popup.player.shuffle = !popup.player.shuffle
                 }
@@ -502,7 +502,7 @@ PopupWindow {
                     accent: true
                     size: 54
                     accentColor: pal.accent
-                    onAccentColor: pal.accentFg
+                    accentIconColor: pal.accentFg
                     enabled: popup.player?.canTogglePlaying ?? false
                     onClicked: popup.player.togglePlaying()
                 }
@@ -519,7 +519,7 @@ PopupWindow {
                     visible: popup.player?.loopSupported ?? false
                     active: loop !== MprisLoopState.None
                     activeColor: Qt.alpha(pal.accent, 0.25)
-                    onActiveColor: pal.accent
+                    activeIconColor: pal.accent
                     hoverColor: Qt.alpha(Theme.text, 0.1)
                     onClicked: popup.player.loopState = loop === MprisLoopState.None ? MprisLoopState.Playlist : loop === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None
                 }

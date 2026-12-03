@@ -14,7 +14,7 @@ QtObject {
     readonly property color text: pick("text", "#e5e1e9")
     readonly property color textMuted: pick("subtext", "#c7c5d0")
     readonly property color primary: pick("accent", "#c2c1ff")
-    readonly property color onPrimary: pick("textReverse", "#2a2960")
+    readonly property color textOnPrimary: pick("textReverse", "#2a2960")
     readonly property color outline: pick("surface3", "#46464f")
     readonly property color error: pick("error", "#ffb4ab")
     readonly property color warning: pick("warning", "#e0af68")

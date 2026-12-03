@@ -38,7 +38,16 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "casquinha-drawer"
-            WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            // Asked for a moment after opening: coming from the quick launcher,
+            // Hyprland handles its release after this request and gives the
+            // keyboard back to the window under it
+            WlrLayershell.keyboardFocus: grab ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            property bool grab: false
+            Timer {
+                id: grabDelay
+                interval: 50
+                onTriggered: win.grab = win.shown
+            }
             color: "transparent"
             // Always mapped (creating the layer surface on every open is slow);
             // when closed it's fully transparent and lets input pass through.
@@ -65,16 +74,35 @@ Scope {
                 categoryId = cats[(i + step + cats.length) % cats.length].id;
             }
 
+            // The pointer counts (hover highlights, hover picks a row) only
+            // once it really moves: opening under a resting pointer (moved to
+            // the middle by a workspace switch) or the results changing under
+            // it don't pick what happens to be there
+            property bool pointerLive: false
+            property point pointerAt: Qt.point(-1, -1)
+            function notePointer(p: point): void {
+                if (pointerAt.x >= 0 && (p.x !== pointerAt.x || p.y !== pointerAt.y))
+                    pointerLive = true;
+                pointerAt = p;
+            }
+
             onShownChanged: {
+                grab = false;
                 if (shown) {
+                    grabDelay.restart();
                     search.text = ShellState.handoffText;
                     searchText = search.text;
                     categoryId = "all";
                     grid.currentIndex = 0;
                     search.forceActiveFocus();
+                    pointerLive = false;
+                    pointerAt = Qt.point(-1, -1);
                 }
             }
-            onResultsChanged: grid.currentIndex = 0
+            onResultsChanged: {
+                grid.currentIndex = 0;
+                pointerLive = false;
+            }
 
             // Dimmed backdrop; clicking it closes.
             Rectangle {
@@ -95,6 +123,14 @@ Scope {
 
             Rectangle {
                 id: card
+                // Window coordinates: the card's own open animation isn't a move
+                HoverHandler {
+                    id: pointer
+                    readonly property point at: point.scenePosition
+                    onAtChanged: if (hovered)
+                        win.notePointer(at)
+                }
+
                 width: Math.min(1000, win.width - 80)
                 height: Math.min(660, win.height - 120)
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -167,7 +203,7 @@ Scope {
                                 font.family: Theme.fontText
                                 font.pixelSize: Theme.fontSize + 3
                                 selectionColor: Theme.primaryContainer
-                                selectedTextColor: Theme.onPrimaryContainer
+                                selectedTextColor: Theme.textOnPrimaryContainer
                                 clip: true
                                 onTextChanged: win.searchText = text
 
@@ -180,7 +216,14 @@ Scope {
                                 }
 
                                 Keys.onPressed: event => {
-                                    switch (event.key) {
+                                    // Ctrl+H/J/K/L: the arrows (plain hjkl are typing)
+                                    const vim = event.modifiers & Qt.ControlModifier ? ({
+                                            [Qt.Key_J]: Qt.Key_Down,
+                                            [Qt.Key_K]: Qt.Key_Up,
+                                            [Qt.Key_H]: Qt.Key_Left,
+                                            [Qt.Key_L]: Qt.Key_Right
+                                        })[event.key] : undefined;
+                                    switch (vim ?? event.key) {
                                     case Qt.Key_Escape:
                                         win.close();
                                         break;
@@ -246,7 +289,7 @@ Scope {
                                     width: sidebar.width
                                     height: 40
                                     radius: height / 2
-                                    color: current ? Theme.primary : tabMouse.containsMouse ? Theme.surface : "transparent"
+                                    color: current ? Theme.primaryContainer : tabMouse.containsMouse && win.pointerLive ? Theme.surface : "transparent"
                                     Behavior on color {
                                         ColorAnimation {
                                             duration: 150
@@ -262,19 +305,34 @@ Scope {
                                             text: tab.modelData.icon
                                             size: 20
                                             filled: tab.current
-                                            color: tab.current ? Theme.onPrimary : Theme.textMuted
+                                            color: tab.current ? Theme.primary : Theme.textMuted
+                                            Behavior on color {
+                                                ColorAnimation {
+                                                    duration: 150
+                                                }
+                                            }
                                         }
                                         Text {
                                             Layout.fillWidth: true
                                             text: tab.modelData.label
-                                            color: tab.current ? Theme.onPrimary : Theme.text
+                                            color: tab.current ? Theme.textOnPrimaryContainer : Theme.text
+                                            Behavior on color {
+                                                ColorAnimation {
+                                                    duration: 150
+                                                }
+                                            }
                                             font.family: Theme.fontText
                                             font.pixelSize: Theme.fontSize - 1
                                             font.weight: tab.current ? Font.DemiBold : Font.Normal
                                         }
                                         Text {
                                             text: tab.n
-                                            color: tab.current ? Qt.alpha(Theme.onPrimary, 0.75) : Theme.textMuted
+                                            color: tab.current ? Qt.alpha(Theme.textOnPrimaryContainer, 0.75) : Theme.textMuted
+                                            Behavior on color {
+                                                ColorAnimation {
+                                                    duration: 150
+                                                }
+                                            }
                                             font.family: Theme.fontText
                                             font.pixelSize: Theme.fontSize - 3
                                             font.features: {
@@ -332,7 +390,7 @@ Scope {
                                     anchors.fill: parent
                                     anchors.margins: 4
                                     radius: 18
-                                    color: cellMouse.containsMouse && !cell.GridView.isCurrentItem ? Theme.surface : "transparent"
+                                    color: cellMouse.containsMouse && win.pointerLive && !cell.GridView.isCurrentItem ? Theme.surface : "transparent"
                                 }
 
                                 ColumnLayout {
@@ -345,7 +403,7 @@ Scope {
                                         implicitWidth: 52
                                         implicitHeight: 52
                                         readonly property string src: AppsService.iconFor(cell.modelData)
-                                        scale: cellMouse.containsMouse ? 1.08 : 1
+                                        scale: cellMouse.containsMouse && win.pointerLive ? 1.08 : 1
                                         Behavior on scale {
                                             NumberAnimation {
                                                 duration: 140
@@ -380,7 +438,12 @@ Scope {
                                         elide: Text.ElideRight
                                         maximumLineCount: 2
                                         wrapMode: Text.Wrap
-                                        color: cell.GridView.isCurrentItem ? Theme.onPrimaryContainer : Theme.text
+                                        color: cell.GridView.isCurrentItem ? Theme.textOnPrimaryContainer : Theme.text
+                                        Behavior on color {
+                                            ColorAnimation {
+                                                duration: 100
+                                            }
+                                        }
                                         font.family: Theme.fontText
                                         font.pixelSize: Theme.fontSize - 2
                                     }

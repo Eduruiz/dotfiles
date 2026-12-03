@@ -108,7 +108,16 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "casquinha-launcher"
-            WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            // Asked for a moment after opening: coming from another overlay,
+            // Hyprland handles its release after this request and gives the
+            // keyboard back to the window under it
+            WlrLayershell.keyboardFocus: grab ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            property bool grab: false
+            Timer {
+                id: grabDelay
+                interval: 50
+                onTriggered: win.grab = win.shown
+            }
             color: "transparent"
             // Always mapped (creating the layer surface on every open is slow);
             // when closed it's fully transparent and lets input pass through.
@@ -136,16 +145,35 @@ Scope {
                 close();
             }
 
+            // The pointer counts (hover highlights, hover picks a row) only
+            // once it really moves: opening under a resting pointer (moved to
+            // the middle by a workspace switch) or the results changing under
+            // it don't pick what happens to be there
+            property bool pointerLive: false
+            property point pointerAt: Qt.point(-1, -1)
+            function notePointer(p: point): void {
+                if (pointerAt.x >= 0 && (p.x !== pointerAt.x || p.y !== pointerAt.y))
+                    pointerLive = true;
+                pointerAt = p;
+            }
+
             onShownChanged: {
+                grab = false;
                 if (shown) {
+                    grabDelay.restart();
                     search.text = ShellState.launcherPrefill;
                     searchText = search.text;
                     search.cursorPosition = search.text.length;
                     list.currentIndex = 0;
                     search.forceActiveFocus();
+                    pointerLive = false;
+                    pointerAt = Qt.point(-1, -1);
                 }
             }
-            onResultsChanged: list.currentIndex = 0
+            onResultsChanged: {
+                list.currentIndex = 0;
+                pointerLive = false;
+            }
 
             Rectangle {
                 id: dim
@@ -165,6 +193,14 @@ Scope {
 
             Rectangle {
                 id: card
+                // Window coordinates: the card's own open animation isn't a move
+                HoverHandler {
+                    id: pointer
+                    readonly property point at: point.scenePosition
+                    onAtChanged: if (hovered)
+                        win.notePointer(at)
+                }
+
                 width: Math.min(640, win.width - 80)
                 height: content.implicitHeight + 24
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -239,7 +275,7 @@ Scope {
                                 font.family: Theme.fontText
                                 font.pixelSize: Theme.fontSize + 3
                                 selectionColor: Theme.primaryContainer
-                                selectedTextColor: Theme.onPrimaryContainer
+                                selectedTextColor: Theme.textOnPrimaryContainer
                                 clip: true
                                 onTextChanged: win.searchText = text
 
@@ -252,7 +288,12 @@ Scope {
                                 }
 
                                 Keys.onPressed: event => {
-                                    switch (event.key) {
+                                    // Ctrl+J/K: the arrows (plain j/k are typing)
+                                    const vim = event.modifiers & Qt.ControlModifier ? ({
+                                            [Qt.Key_J]: Qt.Key_Down,
+                                            [Qt.Key_K]: Qt.Key_Up
+                                        })[event.key] : undefined;
+                                    switch (vim ?? event.key) {
                                     case Qt.Key_Escape:
                                         win.close();
                                         break;
@@ -281,7 +322,7 @@ Scope {
                                 Layout.preferredHeight: 36
                                 Layout.preferredWidth: allRow.implicitWidth + 24
                                 radius: height / 2
-                                color: allMouse.containsMouse ? Theme.surfaceHigh : "transparent"
+                                color: allMouse.containsMouse && win.pointerLive ? Theme.surfaceHigh : "transparent"
                                 border.color: Theme.outline
                                 border.width: 1
 
@@ -362,7 +403,7 @@ Scope {
                             Rectangle {
                                 anchors.fill: parent
                                 radius: 16
-                                color: rowMouse.containsMouse && !row.current ? Theme.surface : "transparent"
+                                color: rowMouse.containsMouse && win.pointerLive && !row.current ? Theme.surface : "transparent"
                             }
 
                             RowLayout {
@@ -460,7 +501,12 @@ Scope {
                                         elide: Text.ElideRight
                                         maximumLineCount: 1
                                         textFormat: Text.PlainText
-                                        color: row.current ? Theme.onPrimaryContainer : Theme.text
+                                        color: row.current ? Theme.textOnPrimaryContainer : Theme.text
+                                        Behavior on color {
+                                            ColorAnimation {
+                                                duration: 100
+                                            }
+                                        }
                                         font.family: Theme.fontText
                                         font.pixelSize: Theme.fontSize + 1
                                         font.weight: Font.Medium
@@ -470,16 +516,27 @@ Scope {
                                         visible: row.subtitle !== ""
                                         text: row.subtitle
                                         elide: Text.ElideRight
-                                        color: row.current ? Qt.alpha(Theme.onPrimaryContainer, 0.75) : Theme.textMuted
+                                        color: row.current ? Qt.alpha(Theme.textOnPrimaryContainer, 0.75) : Theme.textMuted
+                                        Behavior on color {
+                                            ColorAnimation {
+                                                duration: 100
+                                            }
+                                        }
                                         font.family: Theme.fontText
                                         font.pixelSize: Theme.fontSize - 3
                                     }
                                 }
 
+                                // Fades with the highlight sliding in (100 ms)
                                 Text {
-                                    visible: row.current
+                                    opacity: row.current ? 1 : 0
+                                    Behavior on opacity {
+                                        NumberAnimation {
+                                            duration: 100
+                                        }
+                                    }
                                     text: "↵"
-                                    color: Theme.onPrimaryContainer
+                                    color: Theme.textOnPrimaryContainer
                                     font.family: Theme.fontText
                                     font.pixelSize: Theme.fontSize + 2
                                 }
@@ -490,15 +547,9 @@ Scope {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                // Follow the mouse only when it actually moves: the list grows
-                                // under a resting pointer and must not steal the selection.
-                                property point last: Qt.point(-1, -1)
-                                onPositionChanged: mouse => {
-                                    const p = mapToItem(null, mouse.x, mouse.y);
-                                    if (last.x >= 0 && (p.x !== last.x || p.y !== last.y))
-                                        list.currentIndex = row.index;
-                                    last = p;
-                                }
+                                // Follows the pointer only once it moves (win.pointerLive)
+                                onPositionChanged: if (win.pointerLive)
+                                    list.currentIndex = row.index
                                 onClicked: win.launch(row.modelData)
                             }
                         }

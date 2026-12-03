@@ -89,7 +89,7 @@ Item {
                     anchors.centerIn: parent
                     text: "close"
                     size: 16
-                    color: Theme.onPrimary
+                    color: Theme.textOnPrimary
                 }
                 TapHandler {
                     onTapped: StickerService.remove(sticker.modelData.id)

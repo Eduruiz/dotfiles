@@ -119,7 +119,7 @@ GridLayout {
                     anchors.centerIn: parent
                     text: "check"
                     size: 16
-                    color: Theme.onPrimary
+                    color: Theme.textOnPrimary
                 }
             }
 

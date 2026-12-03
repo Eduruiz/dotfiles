@@ -29,7 +29,7 @@ Rectangle {
         }
     }
 
-    readonly property color fg: active ? Theme.onPrimary : Theme.text
+    readonly property color fg: active ? Theme.textOnPrimary : Theme.text
 
     // Keyboard: Space toggles, Enter opens the page (toggles when there's none)
     activeFocusOnTab: enabled

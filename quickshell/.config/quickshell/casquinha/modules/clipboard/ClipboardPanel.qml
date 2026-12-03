@@ -40,7 +40,16 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "casquinha-clipboard"
-            WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            // Asked for a moment after opening: coming from another overlay,
+            // Hyprland handles its release after this request and gives the
+            // keyboard back to the window under it
+            WlrLayershell.keyboardFocus: grab ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            property bool grab: false
+            Timer {
+                id: grabDelay
+                interval: 50
+                onTriggered: win.grab = win.shown
+            }
             color: "transparent"
             // Always mapped; transparent and click-through while closed.
             visible: true
@@ -60,8 +69,23 @@ Scope {
                 close();
             }
 
+            // The pointer counts (hover highlights, hover picks a row) only
+            // once it really moves: opening under a resting pointer or the
+            // results changing under it don't pick what happens to be there
+            property bool pointerLive: false
+            property point pointerAt: Qt.point(-1, -1)
+            function notePointer(p: point): void {
+                if (pointerAt.x >= 0 && (p.x !== pointerAt.x || p.y !== pointerAt.y))
+                    pointerLive = true;
+                pointerAt = p;
+            }
+
             onShownChanged: {
+                grab = false;
                 if (shown) {
+                    grabDelay.restart();
+                    pointerLive = false;
+                    pointerAt = Qt.point(-1, -1);
                     ClipboardService.refresh();
                     search.text = "";
                     searchText = "";
@@ -70,7 +94,10 @@ Scope {
                     search.forceActiveFocus();
                 }
             }
-            onResultsChanged: list.currentIndex = 0
+            onResultsChanged: {
+                list.currentIndex = 0;
+                pointerLive = false;
+            }
 
             Rectangle {
                 id: dim
@@ -90,6 +117,13 @@ Scope {
 
             Rectangle {
                 id: card
+
+                // Window coordinates: the card's own open animation isn't a move
+                HoverHandler {
+                    readonly property point at: point.scenePosition
+                    onAtChanged: if (hovered)
+                        win.notePointer(at)
+                }
                 width: Math.min(680, win.width - 80)
                 height: content.implicitHeight + 24
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -158,7 +192,7 @@ Scope {
                                 font.family: Theme.fontText
                                 font.pixelSize: Theme.fontSize + 3
                                 selectionColor: Theme.primaryContainer
-                                selectedTextColor: Theme.onPrimaryContainer
+                                selectedTextColor: Theme.textOnPrimaryContainer
                                 clip: true
                                 onTextChanged: win.searchText = text
 
@@ -171,7 +205,12 @@ Scope {
                                 }
 
                                 Keys.onPressed: event => {
-                                    switch (event.key) {
+                                    // Ctrl+J/K: the arrows (plain j/k are typing)
+                                    const vim = event.modifiers & Qt.ControlModifier ? ({
+                                            [Qt.Key_J]: Qt.Key_Down,
+                                            [Qt.Key_K]: Qt.Key_Up
+                                        })[event.key] : undefined;
+                                    switch (vim ?? event.key) {
                                     case Qt.Key_Escape:
                                         win.close();
                                         break;
@@ -234,7 +273,7 @@ Scope {
                             Rectangle {
                                 anchors.fill: parent
                                 radius: 16
-                                color: rowMouse.containsMouse && !row.current ? Theme.surface : "transparent"
+                                color: rowMouse.containsMouse && win.pointerLive && !row.current ? Theme.surface : "transparent"
                             }
 
                             RowLayout {
@@ -276,7 +315,12 @@ Scope {
                                         visible: !row.isImage && row.modelData.kind !== "color"
                                         text: row.modelData.kind === "link" ? "link" : row.modelData.kind === "path" ? "folder" : "notes"
                                         size: 20
-                                        color: row.current ? Theme.onPrimaryContainer : Theme.textMuted
+                                        color: row.current ? Theme.textOnPrimaryContainer : Theme.textMuted
+                                        Behavior on color {
+                                            ColorAnimation {
+                                                duration: 100
+                                            }
+                                        }
                                     }
                                 }
 
@@ -290,25 +334,43 @@ Scope {
                                         maximumLineCount: 2
                                         wrapMode: Text.WrapAnywhere
                                         textFormat: Text.PlainText
-                                        color: row.current ? Theme.onPrimaryContainer : Theme.text
+                                        color: row.current ? Theme.textOnPrimaryContainer : Theme.text
+                                        Behavior on color {
+                                            ColorAnimation {
+                                                duration: 100
+                                            }
+                                        }
                                         font.family: row.modelData.kind === "text" ? Theme.fontText : Theme.fontMono
                                         font.pixelSize: Theme.fontSize - 1
                                     }
                                     Text {
                                         visible: row.isImage
                                         text: [row.modelData.width && row.modelData.height ? `${row.modelData.width}×${row.modelData.height}` : "", row.modelData.format ?? "", row.modelData.size ?? ""].filter(x => x).join(" · ")
-                                        color: row.current ? Qt.alpha(Theme.onPrimaryContainer, 0.75) : Theme.textMuted
+                                        color: row.current ? Qt.alpha(Theme.textOnPrimaryContainer, 0.75) : Theme.textMuted
+                                        Behavior on color {
+                                            ColorAnimation {
+                                                duration: 100
+                                            }
+                                        }
                                         font.family: Theme.fontText
                                         font.pixelSize: Theme.fontSize - 3
                                     }
                                 }
 
-                                // Remove button (on hover / current row)
+                                // Remove button (on hover / current row), fading with the
+                                // highlight sliding in (100 ms)
                                 IconButton {
-                                    visible: row.current || rowMouse.containsMouse
+                                    readonly property bool shown: row.current || (rowMouse.containsMouse && win.pointerLive)
+                                    opacity: shown ? 1 : 0
+                                    enabled: shown
+                                    Behavior on opacity {
+                                        NumberAnimation {
+                                            duration: 100
+                                        }
+                                    }
                                     icon: "delete"
                                     size: 30
-                                    iconColor: row.current ? Theme.onPrimaryContainer : Theme.textMuted
+                                    iconColor: row.current ? Theme.textOnPrimaryContainer : Theme.textMuted
                                     hoverColor: Qt.alpha(Theme.error, 0.2)
                                     onClicked: ClipboardService.remove(row.modelData)
                                 }
@@ -320,13 +382,9 @@ Scope {
                                 anchors.rightMargin: 48
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                property point last: Qt.point(-1, -1)
-                                onPositionChanged: mouse => {
-                                    const p = mapToItem(null, mouse.x, mouse.y);
-                                    if (last.x >= 0 && (p.x !== last.x || p.y !== last.y))
-                                        list.currentIndex = row.index;
-                                    last = p;
-                                }
+                                // Follows the pointer only once it moves (win.pointerLive)
+                                onPositionChanged: if (win.pointerLive)
+                                    list.currentIndex = row.index
                                 onClicked: win.copy(row.modelData)
                             }
                         }

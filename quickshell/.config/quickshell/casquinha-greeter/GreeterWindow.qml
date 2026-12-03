@@ -225,7 +225,7 @@ PanelWindow {
                     passwordCharacter: "•"
                     color: win.colors.text
                     selectionColor: win.colors.primary
-                    selectedTextColor: win.colors.onPrimary
+                    selectedTextColor: win.colors.textOnPrimary
                     font.family: win.colors.font
                     font.pixelSize: 18
                     font.letterSpacing: 2
@@ -276,7 +276,7 @@ PanelWindow {
                         id: submitIcon
                         anchors.centerIn: parent
                         text: submit.busy ? "progress_activity" : "arrow_forward"
-                        color: input.text !== "" || submit.busy ? win.colors.onPrimary : win.colors.textMuted
+                        color: input.text !== "" || submit.busy ? win.colors.textOnPrimary : win.colors.textMuted
                         font.family: win.colors.fontIcon
                         font.pixelSize: 22
                         // Spinning text is jagged: drawn into a smoothed,
@@ -379,7 +379,7 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             text: btn.modelData.glyph
-                            color: btn.armed ? win.colors.onPrimary : win.colors.text
+                            color: btn.armed ? win.colors.textOnPrimary : win.colors.text
                             font.family: win.colors.fontIcon
                             font.pixelSize: 22
                         }

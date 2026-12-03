@@ -12,9 +12,9 @@ Rectangle {
     property bool enabled: true
     // Overridable colors (e.g. the player uses colors taken from the cover).
     property color accentColor: Theme.primary
-    property color onAccentColor: Theme.onPrimary
+    property color accentIconColor: Theme.textOnPrimary
     property color activeColor: Theme.primaryContainer
-    property color onActiveColor: Theme.onPrimaryContainer
+    property color activeIconColor: Theme.textOnPrimaryContainer
     property color iconColor: Theme.text
     property color hoverColor: Theme.surfaceHigh
     signal clicked
@@ -35,7 +35,7 @@ Rectangle {
         text: root.icon
         filled: root.accent || root.active
         size: root.size * 0.55
-        color: root.accent ? root.onAccentColor : root.active ? root.onActiveColor : root.iconColor
+        color: root.accent ? root.accentIconColor : root.active ? root.activeIconColor : root.iconColor
     }
 
     MouseArea {

@@ -202,7 +202,7 @@ Scope {
                     passwordCharacter: "•"
                     color: Theme.text
                     selectionColor: Theme.primary
-                    selectedTextColor: Theme.onPrimary
+                    selectedTextColor: Theme.textOnPrimary
                     font.family: Theme.fontText
                     font.pixelSize: 18
                     font.letterSpacing: 2
@@ -252,7 +252,7 @@ Scope {
                         anchors.centerIn: parent
                         text: submit.busy ? "progress_activity" : "arrow_forward"
                         size: 22
-                        color: input.text !== "" || submit.busy ? Theme.onPrimary : Theme.textMuted
+                        color: input.text !== "" || submit.busy ? Theme.textOnPrimary : Theme.textMuted
                         // Spinning text is jagged: drawn into a smoothed,
                         // multisampled layer while it turns
                         layer.enabled: submit.busy
@@ -353,7 +353,7 @@ Scope {
                             anchors.centerIn: parent
                             text: btn.modelData.glyph
                             size: 22
-                            color: btn.armed ? Theme.onPrimary : Theme.text
+                            color: btn.armed ? Theme.textOnPrimary : Theme.text
                         }
 
                         HoverHandler {

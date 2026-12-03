@@ -30,7 +30,7 @@ Rectangle {
         clip: true
         color: Theme.text
         selectionColor: Theme.primary
-        selectedTextColor: Theme.onPrimary
+        selectedTextColor: Theme.textOnPrimary
         font.family: Theme.fontText
         font.pixelSize: Theme.fontSize - 2
         activeFocusOnTab: true

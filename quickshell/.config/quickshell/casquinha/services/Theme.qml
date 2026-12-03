@@ -29,9 +29,9 @@ Singleton {
     property color text: pick("text", "#e5e1e9")
     property color textMuted: pick("subtext", "#c7c5d0")
     property color primary: pick("accent", "#c2c1ff")
-    property color onPrimary: pick("textReverse", "#2a2960")
+    property color textOnPrimary: pick("textReverse", "#2a2960")
     property color primaryContainer: Qt.tint(pick("surface0", "#1f1f25"), Qt.alpha(pick("accent", "#c2c1ff"), 0.32))
-    property color onPrimaryContainer: pick("text", "#e2dfff")
+    property color textOnPrimaryContainer: pick("text", "#e2dfff")
     property color outline: pick("surface3", "#46464f")
     property color error: pick("error", "#ffb4ab")
 
@@ -58,7 +58,7 @@ Singleton {
     readonly property color subtextColor: textMuted
     readonly property color textColor: text
     readonly property color errorColor: error
-    readonly property color textReverseColor: onPrimary
+    readonly property color textReverseColor: textOnPrimary
     readonly property color cardColor: surfaceHigh
     readonly property color surface0Color: surface
     readonly property color surface1Color: surface

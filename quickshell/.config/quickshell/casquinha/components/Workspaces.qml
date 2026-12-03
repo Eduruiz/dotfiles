@@ -60,7 +60,7 @@ Row {
                 width: ws.active ? 10 : 6
                 height: width
                 radius: width / 2
-                color: ws.active ? Theme.onPrimaryContainer : Theme.outline
+                color: ws.active ? Theme.textOnPrimaryContainer : Theme.outline
             }
 
             // App icons
@@ -93,7 +93,7 @@ Row {
                             visible: win.iconPath === ""
                             text: "web_asset"
                             size: ws.iconSize
-                            color: ws.active ? Theme.onPrimaryContainer : Theme.textMuted
+                            color: ws.active ? Theme.textOnPrimaryContainer : Theme.textMuted
                         }
                     }
                 }
@@ -102,7 +102,7 @@ Row {
                     visible: ws.windows.length > root.maxIcons
                     anchors.verticalCenter: parent.verticalCenter
                     text: "+" + (ws.windows.length - root.maxIcons)
-                    color: ws.active ? Theme.onPrimaryContainer : Theme.textMuted
+                    color: ws.active ? Theme.textOnPrimaryContainer : Theme.textMuted
                     font.family: Theme.fontText
                     font.pixelSize: Theme.fontSize - 4
                 }
