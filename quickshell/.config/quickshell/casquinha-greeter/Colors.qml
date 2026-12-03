@@ -20,6 +20,7 @@ QtObject {
     readonly property color warning: pick("warning", "#e0af68")
 
     // System-wide fonts only: the greeter user can't see ~/.local/share/fonts
-    readonly property string font: "Inter"
+    // (Google Sans Flex: system/fonts/install.sh)
+    readonly property string font: "Google Sans Flex"
     readonly property string fontIcon: "Material Symbols Rounded"
 }

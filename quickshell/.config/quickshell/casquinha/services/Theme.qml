@@ -40,7 +40,7 @@ Singleton {
     readonly property int colorAnimMs: 400
 
     // Fonts (all from official repos).
-    readonly property string fontText: "Inter"
+    readonly property string fontText: "Google Sans Flex"
     readonly property string fontMono: "JetBrainsMono Nerd Font"
     readonly property string fontIcon: "Material Symbols Rounded"
 
