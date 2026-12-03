@@ -6,8 +6,24 @@ local home = os.getenv("HOME")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 
--- Flatpak apps in launchers
-hl.env("XDG_DATA_DIRS", home .. "/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/usr/local/share:/usr/share:" .. (os.getenv("XDG_DATA_DIRS") or ""))
+-- Flatpak apps in launchers. Each reload sees the value set last time:
+-- without the dedup the list grew by four dirs per `hyprctl reload`, and
+-- every GTK app searches its icon themes in each one (slower to open).
+local function dataDirs()
+    local dirs = { home .. "/.local/share/flatpak/exports/share", "/var/lib/flatpak/exports/share", "/usr/local/share", "/usr/share" }
+    for dir in (os.getenv("XDG_DATA_DIRS") or ""):gmatch("[^:]+") do
+        table.insert(dirs, dir)
+    end
+    local seen, out = {}, {}
+    for _, dir in ipairs(dirs) do
+        if not seen[dir] then
+            seen[dir] = true
+            table.insert(out, dir)
+        end
+    end
+    return table.concat(out, ":")
+end
+hl.env("XDG_DATA_DIRS", dataDirs())
 
 -- Theming
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
