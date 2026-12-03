@@ -5,7 +5,6 @@ adw-gtk-theme
 alsa-utils
 android-udev
 archlinux-keyring
-ark
 audacity
 autoconf
 automake
