@@ -1,6 +1,5 @@
 7zip
 acpi
-adobe-source-han-sans-cn-fonts
 adw-gtk-theme
 alsa-utils
 android-udev
@@ -8,7 +7,6 @@ archlinux-keyring
 audacity
 autoconf
 automake
-awesome-terminal-fonts
 baobab
 base-devel
 bash
@@ -106,7 +104,6 @@ inkscape
 inotify-tools
 intel-media-driver
 intel-ucode
-inter-font
 interception-tools
 iproute2
 iputils
@@ -156,15 +153,12 @@ nicotine+
 nodejs-lts-jod
 noto-fonts-cjk
 noto-fonts-emoji
-noto-fonts-extra
 ntfs-3g
 ntfsprogs
 ntp
 obs-studio
 obsidian
 openssh
-otf-firamono-nerd
-otf-font-awesome
 pacman
 pacman-contrib
 papirus-icon-theme
@@ -236,12 +230,8 @@ traceroute
 transmission-cli
 trash-cli
 tree-sitter-cli
-ttf-cascadia-code-nerd
-ttf-dejavu
 ttf-jetbrains-mono-nerd
-ttf-lato
 ttf-liberation
-ttf-material-icons
 ttf-material-symbols-variable
 unicode-emoji
 unrar
