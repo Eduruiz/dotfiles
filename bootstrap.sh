@@ -36,6 +36,9 @@ bibata_sha256=7d3495864e5bbef02f5e77de760b2905903b63c71495a78ef6306d19a3b556d8
 step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 
 step "Packages (pkglist.txt)"
+# Repos besides the official ones (sunshine comes from LizardByte's)
+grep -q '^\[lizardbyte\]' /etc/pacman.conf ||
+    { printf '\n'; cat system/pacman/lizardbyte.conf; } | sudo tee -a /etc/pacman.conf >/dev/null
 sudo pacman -Syu --needed - <pkglist.txt
 
 step "Config links (stow)"
