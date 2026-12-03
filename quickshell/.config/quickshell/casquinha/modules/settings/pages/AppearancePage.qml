@@ -172,6 +172,11 @@ ColumnLayout {
                     key: "theme.applyZathura",
                     title: "Zathura",
                     description: "PDF viewer; the page itself follows with Ctrl+R"
+                },
+                {
+                    key: "theme.applyYazi",
+                    title: "yazi",
+                    description: "Terminal file manager: tabs, borders, the hovered row"
                 }
             ]
 

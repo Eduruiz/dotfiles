@@ -1,0 +1,7 @@
+# Colors follow the casquinha theme: ThemeService writes the "casquinha"
+# flavor (flavors/casquinha.yazi; Settings › Appearance › Apply the theme
+# to › yazi). File type colors stay the terminal's, which kitty takes from
+# the same theme.
+[flavor]
+dark = "casquinha"
+light = "casquinha"
