@@ -1,0 +1,6 @@
+[Unit]
+Description=Write the installed Flatpak apps to the dotfiles' flatpak.txt
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'flatpak list --app --columns=application | sort -u > "$1.tmp" && mv -f "$1.tmp" "$1"' sh %h/.dotfiles/flatpak.txt

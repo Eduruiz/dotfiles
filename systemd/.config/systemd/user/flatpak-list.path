@@ -1,0 +1,11 @@
+# Keeps flatpak.txt in the dotfiles current, as the pacman hook does for
+# pkglist.txt: an app installed or removed adds or drops its dir here.
+[Unit]
+Description=Watch installed Flatpak apps
+
+[Path]
+PathChanged=/var/lib/flatpak/app
+PathChanged=%h/.local/share/flatpak/app
+
+[Install]
+WantedBy=default.target

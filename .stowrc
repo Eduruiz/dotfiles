@@ -1,0 +1,2 @@
+# Options for every stow run from this repo (bootstrap.sh and by hand)
+--ignore=__pycache__

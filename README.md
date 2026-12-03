@@ -1,182 +1,76 @@
-# Edu's Dotfiles 🚀
+# Edu's Dotfiles
 
-My personal collection of configuration files for a streamlined and productive development environment on Arch Linux. Managed with [GNU Stow](https://www.gnu.org/software/stow/).
+My Arch Linux setup: Hyprland with **casquinha**, my own [Quickshell](https://quickshell.org) shell (bar, launcher, notifications, lock screen, greeter, settings), themed from the wallpaper through every app. Nothing from the AUR. Configs are linked into `~` with [GNU Stow](https://www.gnu.org/software/stow/).
 
-![My Arch Setup](./images/desktop.png)
+![Desktop](./images/desktop.png)
 
-## ✨ Overview
+## What's here
 
-This repository contains my preferred configurations for:
+| Package | What |
+|---|---|
+| `hypr` | Hyprland (Lua config): keybinds, rules, monitors, autostart |
+| `quickshell` | casquinha and its greeter |
+| `kitty`, `zsh`, `tmux`, `nvim` | Terminal, shell, multiplexer, editor |
+| `gtk`, `qt6ct`, `icons`, `fontconfig` | Toolkit settings, the Casquinha icon theme (over Tela), font defaults |
+| `zathura`, `yazi` | PDF viewer, terminal file manager (Thunar is the graphical one) |
+| `mise` | Global dev tool versions (node, hugo...); projects pin their own |
+| `fcitx5`, `git`, `ctags`, `profile`, `local`, `scripts`, `systemd` | Input method, git ignores, login env, personal scripts, user units |
+| `system/` | Not stowed: pacman hook, UI font, greeter, logind, installed by `bootstrap.sh` |
+| `pkglist.txt`, `flatpak.txt` | Every installed package and Flatpak app, kept current automatically |
 
-*   **Alacritty:** A fast, cross-platform, OpenGL terminal emulator.
-*   **Git:** Global git configuration and ignore file.
-*   **Neovim (nvim):** My primary text editor setup (looks like a solid LazyVim based setup).
-*   **tmux:** Terminal multiplexer for managing multiple terminal sessions.
-*   **Zsh:** My shell of choice, with plugins and aliases.
-    *   Note: `.zshrc` is configured to use `zsh-autosuggestions` and `zsh-syntax-highlighting`. You'll need to install these separately (see Prerequisites).
+The theme follows the wallpaper (matugen) into Hyprland, kitty, Neovim, GTK, Qt and KDE apps, Zathura, yazi and the folder icons.
 
-## 📋 Prerequisites
+## Installing on a new machine
 
-*   **Git:** For cloning the repository.
-*   **GNU Stow:** For symlinking the dotfiles.
-    *   On Arch Linux, you can install it with: `sudo pacman -S stow`
-*   **The applications you want to configure:** (e.g., Alacritty, Neovim, tmux, Zsh).
-*   **Zsh Plugins (if using Zsh config):**
-    *   `zsh-autosuggestions`
-    *   `zsh-syntax-highlighting`
-    *   On Arch Linux, you can install them from the official repositories or AUR:
-        ```bash
-        sudo pacman -S zsh-autosuggestions zsh-syntax-highlighting
-        ```
-        *(Alternatively, you might use a Zsh plugin manager like Oh My Zsh, Antigen, Zinit, etc. Adjust as per your preference.)*
-*   **(Optional but Recommended)** **A Nerd Font:** For proper icon rendering in Neovim and other tools (e.g., Fira Code Nerd Font, JetBrainsMono Nerd Font).
-
-## ⚙️ Installation
-
-**⚠️ Warning:** This will overwrite existing configuration files if they conflict. It's highly recommended to back up your current dotfiles (`~/.zshrc`, `~/.config/nvim`, etc.) before proceeding.
-
-1.  **Install Prerequisites:**
-    Ensure `git` and `stow` are installed. For Arch Linux:
-    ```bash
-    sudo pacman -S git stow
-    ```
-    If you plan to use the Zsh configuration, install the Zsh plugins:
-    ```bash
-    sudo pacman -S zsh-autosuggestions zsh-syntax-highlighting
-    ```
-
-2.  **Clone the repository:**
-    ```bash
-    git clone https://github.com/Eduruiz/dotfiles.git ~/.dotfiles
-    ```
-    *(You can clone it to any directory, but `~/.dotfiles` is a common convention.)*
-
-3.  **Navigate into the cloned directory:**
-    ```bash
-    cd ~/.dotfiles
-    ```
-
-4.  **Stow the configurations:**
-    To symlink all configurations:
-    ```bash
-    stow *
-    ```
-    Or, to stow specific packages (e.g., just nvim and zsh):
-    ```bash
-    stow nvim zsh
-    ```
-
-5.  **Restart your terminal or source your shell configuration** (e.g., `source ~/.zshrc`) for changes to take effect. For Neovim, the first launch might install plugins.
-
-## 📦 Managing Dotfiles with Stow
-
-GNU Stow is a symlink farm manager. It takes distinct packages of software and symlinks their files into a common directory tree. In our case, the "packages" are directories like `nvim`, `zsh`, `git`, etc., within this `.dotfiles` repository, and the "common directory tree" is your home directory (`~`).
-
-All `stow` commands should be run from *within* your `~/.dotfiles` directory.
-
-### Adding New Configurations (e.g., for an app called `newapp`)
-
-Let's say you want to add configuration files for a new application called `newapp`.
-
-1.  **Identify the target path:**
-    Determine where `newapp` expects its configuration files.
-    *   Example 1: `~/.newapprc`
-    *   Example 2: `~/.config/newapp/config.json`
-
-2.  **Create the corresponding directory structure inside your `~/.dotfiles` repo:**
-    *   For `~/.newapprc`:
-        ```bash
-        cd ~/.dotfiles
-        mkdir newapp
-        ```
-    *   For `~/.config/newapp/config.json`:
-        ```bash
-        cd ~/.dotfiles
-        mkdir -p newapp/.config/newapp
-        ```
-    The `newapp` directory here is your "stow package". The structure *inside* `newapp/` must mirror the structure relative to your home directory.
-
-3.  **Move your existing configuration file(s) into this new structure:**
-    *   For `~/.newapprc`:
-        ```bash
-        mv ~/.newapprc ~/.dotfiles/newapp/
-        ```
-        Now you'll have `~/.dotfiles/newapp/.newapprc`.
-    *   For `~/.config/newapp/config.json`:
-        ```bash
-        mv ~/.config/newapp/config.json ~/.dotfiles/newapp/.config/newapp/
-        ```
-        Now you'll have `~/.dotfiles/newapp/.config/newapp/config.json`.
-    *(Alternatively, you can copy them and delete the originals later, or create them from scratch within the `.dotfiles` structure.)*
-
-4.  **"Stow" the new package:**
-    From your `~/.dotfiles` directory:
-    ```bash
-    stow newapp
-    ```
-    This command will create symlinks:
-    *   `~/.newapprc` → `~/.dotfiles/newapp/.newapprc`
-    *   `~/.config/newapp/config.json` → `~/.dotfiles/newapp/.config/newapp/config.json` (it will also create `~/.config/newapp` if it doesn't exist, and `~/.config` if needed)
-
-5.  **Add, commit, and push the changes to your Git repository:**
-    ```bash
-    git add newapp
-    git commit -m "Add configuration for newapp"
-    git push origin main # or your default branch name
-    ```
-
-### Updating Existing Configurations
-
-1.  Edit the configuration file directly within your `~/.dotfiles` repository (e.g., `~/.dotfiles/zsh/.zshrc`).
-2.  The changes are immediate because the file in your home directory (e.g., `~/.zshrc`) is just a symlink to the one in the repository.
-3.  Commit and push the changes to Git:
-    ```bash
-    git add zsh/.zshrc # or the specific file you changed
-    git commit -m "Update Zsh configuration"
-    git push origin main
-    ```
-
-### Restowing (Re-linking)
-
-If you manually add files to a stowed package directory (e.g., add a new alias file inside `~/.dotfiles/zsh/aliases/`) or if symlinks get broken, you can "restow" the package:
-
-```bash
-stow --restow zsh
+1. Install Arch with `archinstall`: user, network, bootloader. No desktop profile needed.
+2. Clone and run the bootstrap as your user (it asks for sudo when it needs it):
+   ```bash
+   sudo pacman -S --needed git
+   git clone https://github.com/Eduruiz/dotfiles.git ~/.dotfiles
+   ~/.dotfiles/bootstrap.sh
    ```
+3. Reboot. The greeter comes up; log in to Hyprland.
+4. Finish by hand what the bootstrap lists at the end (see below).
 
+`bootstrap.sh`, in order:
 
-Or to restow everything:
+- installs `pkglist.txt` (pacman);
+- links the configs (stow);
+- installs the Tela icon theme (pinned commit) and the Bibata cursor (hash-checked);
+- installs the system pieces: pacman hook, Google Sans Flex for every user, greeter, logind lid settings;
+- enables the services;
+- installs `flatpak.txt` from Flathub;
+- installs the mise tools;
+- sets the GTK defaults (theme, icons, cursor, fonts) and the default apps;
+- switches the login shell to zsh.
 
-```bash
-stow --restow *
-   ```
+It can be run again at any time: each step skips or redoes what's already there. If stow stops on a file already in `~`, move that file away and run again.
 
-The --restow option will first "unstow" (remove symlinks) and then "stow" again, ensuring all links are fresh.
+### By hand
 
-Removing a Configuration (Unstowing)
+- **Hyprland plugin** (workspace overview), from a Hyprland session:
+  ```bash
+  hyprpm update && hyprpm add https://github.com/yayuuu/hyprland-scroll-overview && hyprpm enable scrolloverview
+  ```
+- **Tailscale:** `sudo tailscale up`
+- **Dropbox:** the official Linux install (dropbox.com/install-linux), then sign in; `hypr/conf/execs.lua` starts it.
+- **Manual installs:** apps that aren't in pacman, Flathub or mise. Download each from its official release page and check its sha256:
+  - ngrok
+  - gnirehtet (reverse tethering for Android)
 
-If you no longer want stow to manage a package's configuration:
+## Keeping it current
 
-Unstow the package:
-From your ~/.dotfiles directory:
+- **`pkglist.txt`** is rewritten by a pacman hook after every install or removal (`system/pacman`).
+- **`flatpak.txt`** is rewritten by a systemd user unit that watches the Flatpak app dirs (`systemd/`).
 
-```bash
-stow -D zsh
-```
-This removes the symlinks managed by stow for the zsh package (e.g., ~/.zshrc will be unlinked). Your actual configuration files remain safe within ~/.dotfiles/zsh/.
+Both just need committing now and then.
 
-(Optional) If you want to remove the configuration from your dotfiles repository entirely:
+## Working with stow
 
-```bash
-git rm -r zsh
-git commit -m "Remove zsh configuration"
-git push origin main
-```
+Run stow from `~/.dotfiles`; `.stowrc` there sets the options.
 
-## 🔧 Customization
+- **Add an app's config:** mirror its path under a new package, e.g. `newapp/.config/newapp/config.toml`, then run `stow newapp`. Also add the package to `stow_packages` in `bootstrap.sh`.
+- **Re-link** after adding files to a package: `stow --restow <package>`
+- **Unlink:** `stow -D <package>`
 
-Feel free to fork this repository and customize it to your heart's content!
-
-## 🤝 Contributing
-
-While these are my personal dotfiles, if you spot an error, a potential improvement, or have a suggestion, feel free to open an issue!
+Edits made through the links in `~` land in the repo directly.

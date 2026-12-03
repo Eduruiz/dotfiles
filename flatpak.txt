@@ -1,0 +1,5 @@
+app.zen_browser.zen
+com.google.Chrome
+com.stremio.Stremio
+org.fkoehler.KTailctl
+org.jdownloader.JDownloader
