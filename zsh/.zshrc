@@ -120,6 +120,8 @@ alias pploy="phploy"
 alias v="nvim"
 alias o="xdg-open"
 alias t="trash-put"
+# tmux: attach to "main", or create it (tmux/.config/tmux/tmux.conf)
+alias tm="tmux new -A -s main"
 alias ssha='eval "$(ssh-agent -s)" && ssh-add ~/.ssh/id_rsa'
 
 #run homestead from everywhere... EVERYWHEREEEEEE
@@ -180,3 +182,21 @@ export PATH="$PATH:$NPM_PACKAGES/bin"
 # Last: it wraps the widgets defined above (pacman: zsh-syntax-highlighting)
 [[ -r /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] &&
     source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+
+# In tmux, take the environment of the last attach before each command:
+# panes opened from an SSH attach get Wayland back (Ctrl+V of an image needs
+# wl-paste), an SSH attach gets its agent, and `kitty @` (nvim's margins)
+# reaches the kitty attached now
+if [ -n "$TMUX" ]; then
+    _tmux_env() {
+        local line
+        for line in ${(f)"$(tmux show-environment 2>/dev/null)"}; do
+            case $line in
+                (WAYLAND_DISPLAY=*|XDG_RUNTIME_DIR=*|HYPRLAND_INSTANCE_SIGNATURE=*|SSH_AUTH_SOCK=*|KITTY_LISTEN_ON=*|KITTY_WINDOW_ID=*) export "$line" ;;
+                (-WAYLAND_DISPLAY|-HYPRLAND_INSTANCE_SIGNATURE|-KITTY_LISTEN_ON|-KITTY_WINDOW_ID) unset "${line#-}" ;;
+            esac
+        done
+    }
+    autoload -Uz add-zsh-hook
+    add-zsh-hook preexec _tmux_env
+fi

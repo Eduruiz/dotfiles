@@ -147,6 +147,7 @@ mesa
 mise
 moonlight-qt
 mopidy
+mosh
 mpv
 mtpfs
 muparser

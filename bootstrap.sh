@@ -22,7 +22,7 @@ cd "$dotfiles"
 # Config packages linked into ~. systemd goes file by file (--no-folding):
 # `systemctl --user enable` writes into ~/.config/systemd/user, which must
 # not end up a link into the repo.
-stow_packages="ctags fcitx5 fontconfig git gtk hypr icons kitty local mise nvim p10k profile qt6ct quickshell scripts yazi zathura zsh"
+stow_packages="ctags fcitx5 fontconfig git gtk hypr icons kitty local mise nvim p10k profile qt6ct quickshell scripts tmux yazi zathura zsh"
 stow_unfolded="systemd"
 
 system_services="NetworkManager bluetooth systemd-resolved systemd-timesyncd tailscaled paccache.timer greetd"
