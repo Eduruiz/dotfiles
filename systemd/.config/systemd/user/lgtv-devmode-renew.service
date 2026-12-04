@@ -1,0 +1,8 @@
+[Unit]
+Description=Renew LG TV Developer Mode session
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:%h/.local/share/mise/shims:/usr/bin
+ExecStart=%h/.local/bin/lgtv-devmode-renew

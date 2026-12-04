@@ -1,0 +1,12 @@
+[Unit]
+Description=FTP for the PS5's save backups (Garlic SaveMgr uploads here)
+After=network-online.target
+
+[Service]
+# user and password in RCLONE_USER / RCLONE_PASS
+EnvironmentFile=%h/.config/ps5/garlic-ftp.env
+ExecStart=/usr/bin/rclone serve ftp %h/ps5-backups/garlic --addr :2122 --passive-port 30000-30009
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

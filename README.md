@@ -60,6 +60,23 @@ The login shows a "Setup isn't finished" notification. Its **Finish setup** butt
 
 Once all is done, the notification stops. Dropbox asks for its own sign-in when it starts.
 
+## Home server (optional)
+
+This machine also serves a few things to my other devices over Tailscale. Their user units are in `systemd/` and get linked, but `bootstrap.sh` doesn't enable them: each needs data or a secret that isn't in this repo.
+
+| Unit | What | Needs |
+|---|---|---|
+| `calibre-web.service` | Calibre-Web on port 8083 | a venv at `~/.local/share/calibre-web/venv` (`pip install calibreweb`) and its `config/app.db` |
+| `ps5-saves-ftp.service` | FTP (rclone) for the PS5's save backups, into `~/ps5-backups/garlic` | `~/.config/ps5/garlic-ftp.env` with the rclone FTP user and password |
+| `lgtv-devmode-renew.timer` | Weekly renewal of the LG TV's Developer Mode (`local/.local/bin/lgtv-devmode-renew`) | ares-cli (`npm install -g @webos-tools/cli`) with the TV set up as device `lgc1` |
+
+Enable the ones wanted, and let user services run from boot, without a login:
+
+```bash
+systemctl --user enable --now calibre-web ps5-saves-ftp lgtv-devmode-renew.timer
+sudo loginctl enable-linger "$USER"
+```
+
 ## Keeping it current
 
 - **`pkglist.txt`** is rewritten by a pacman hook after every install or removal (`system/pacman`).

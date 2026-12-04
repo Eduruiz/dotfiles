@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly LG TV Developer Mode renewal
+
+[Timer]
+OnCalendar=weekly
+Persistent=true
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target
