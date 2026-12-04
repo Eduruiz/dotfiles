@@ -56,7 +56,9 @@ Scope {
 
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "casquinha-notifications"
-            WlrLayershell.exclusiveZone: -1
+            // Below what others reserve (the bar, Hyprland's config-error
+            // banner) instead of a fixed bar offset
+            WlrLayershell.exclusiveZone: 0
             // No keyboard by default so new popups never steal focus (that closed
             // bar menus and unfocused windows); only while a reply field is in use
             WlrLayershell.keyboardFocus: !keyboardOwner ? WlrKeyboardFocus.None : keyboardGrabbed ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
@@ -67,13 +69,14 @@ Scope {
             }
 
             // Room for the cards' shadows: on the left, and above and on the right
-            // as much as the gap to the screen edge (and the bar) allows
-            readonly property real fromTop: Theme.barOnBottom ? Theme.spacing : Theme.barReservedHeight + Theme.spacing
-            readonly property real topRoom: Math.min(fromTop, Theme.shadowPad)
+            // as much as the gap to the screen edge (and the bar) allows. The
+            // top margin counts from the reserved area, so it can go negative
+            // to give the shadow room over the bar.
+            readonly property real topRoom: Math.min(Theme.barOnBottom ? Theme.spacing : Theme.barReservedHeight + Theme.spacing, Theme.shadowPad)
             readonly property real rightRoom: Math.min(Theme.spacing, Theme.shadowPad)
 
             margins {
-                top: root.fromTop - root.topRoom
+                top: Theme.spacing - root.topRoom
                 right: Theme.spacing - root.rightRoom
             }
 
