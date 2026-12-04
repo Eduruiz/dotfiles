@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Sends a payload to the jailbroken PS5's ELF loader (port 9021): one of
+# ps5-payload-dev's (downloaded once, latest release; --update gets it again)
+# or any .elf, then waits for the port the payload opens.
+set -euo pipefail
+
+PS5_HOST="${PS5_HOST:-192.168.15.18}"
+ELFLDR_PORT=9021
+PAYLOADS="${XDG_DATA_HOME:-$HOME/.local/share}/ps5/payloads"
+
+# ps5-payload-dev's payloads: name -> the port it opens
+declare -A PORTS=([websrv]=8080 [ftpsrv]=2121 [klogsrv]=3232)
+
+usage() {
+  echo "Usage: ps5-payload [--update] [websrv|ftpsrv|klogsrv|file.elf]"
+  echo "  default: websrv   host: \$PS5_HOST (${PS5_HOST})"
+  exit 1
+}
+
+port_open() {
+  timeout 2 bash -c "</dev/tcp/${PS5_HOST}/$1" 2>/dev/null
+}
+
+UPDATE=0
+[[ "${1:-}" == "--update" ]] && { UPDATE=1; shift; }
+[[ "${1:-}" == "-h" || "${1:-}" == "--help" ]] && usage
+ARG="${1:-websrv}"
+
+if [[ -f "$ARG" ]]; then
+  NAME="$(basename "$ARG" .elf)"
+  ELF="$ARG"
+elif [[ -n "${PORTS[$ARG]:-}" ]]; then
+  NAME="$ARG"
+  ELF="$PAYLOADS/${NAME}-ps5.elf"
+  if [[ ! -f "$ELF" || $UPDATE -eq 1 ]]; then
+    echo "==> Downloading ${NAME} (ps5-payload-dev, latest release)..."
+    mkdir -p "$PAYLOADS"
+    curl -fL --progress-bar -o "$ELF.tmp" \
+      "https://github.com/ps5-payload-dev/${NAME}/releases/latest/download/${NAME}-ps5.elf"
+    mv "$ELF.tmp" "$ELF"
+  fi
+else
+  echo "Unknown payload: $ARG"
+  usage
+fi
+
+if [[ -n "${PORTS[$NAME]:-}" ]] && port_open "${PORTS[$NAME]}"; then
+  echo "==> ${NAME} is already running on ${PS5_HOST}:${PORTS[$NAME]}"
+  exit 0
+fi
+
+if ! port_open "$ELFLDR_PORT"; then
+  echo "Error: the ELF loader doesn't answer on ${PS5_HOST}:${ELFLDR_PORT}. Run the jailbreak on the PS5."
+  exit 1
+fi
+
+echo "==> Sending ${NAME} ($(du -h "$ELF" | cut -f1)) to ${PS5_HOST}:${ELFLDR_PORT}..."
+timeout 30 bash -c "cat '$ELF' > /dev/tcp/${PS5_HOST}/${ELFLDR_PORT}"
+
+PORT="${PORTS[$NAME]:-}"
+[[ -z "$PORT" ]] && { echo "==> Sent."; exit 0; }
+
+echo -n "==> Waiting for port ${PORT}"
+for _ in $(seq 30); do
+  if port_open "$PORT"; then
+    echo " ok"
+    [[ "$NAME" == "websrv" ]] && echo "==> On the PS5: http://127.0.0.1:${PORT}"
+    exit 0
+  fi
+  echo -n "."
+  sleep 1
+done
+echo
+echo "Warning: ${NAME} was sent but port ${PORT} didn't open in 30 s."
+exit 1

@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Wakes the PS5 from rest mode, or shows whether it is on, in rest mode or off.
+
+Sends the same UDP packets as Remote Play clients (chiaki-ng lib/src/discovery.c):
+a SRCH asks for the console's state, a WAKEUP carries the Remote Play registration
+key. The key comes from a Chiaki/Chiaki-Up settings export.
+
+  ps5-wake            wake the console and wait until it is reachable
+  ps5-wake --status   only report its state
+  ps5-wake --rest     put it in rest mode (needs the jailbreak's ELF loader on 9021)
+  ps5-wake --restart  rest, then wake again: ends a Remote Play session another
+                      device left open (only one at a time), so this one can connect
+
+Rest mode comes from a one-line payload, as ps5-payload-dev/shsrv's "suspend":
+sceSystemStateMgrEnterStandby(). It lives in ~/.local/share/ps5/payloads/suspend.elf
+(source beside it). Payloads stay loaded through rest mode.
+
+Needs on the console: Settings > System > Power Saving > Features Available in
+Rest Mode > "Stay Connected to the Internet" and "Enable Turning On PS5 from Network".
+"""
+import base64
+import json
+import os
+import socket
+import sys
+import time
+
+HOST = os.environ.get("PS5_HOST", "192.168.15.18")
+SETTINGS = os.path.expanduser(os.environ.get("PS5_CHIAKI_SETTINGS", "~/.config/ps5/chiaki-settings.json"))
+PORT = 9302                 # PS5 discovery/wakeup port
+LOADER_PORT = 9021          # the jailbreak's ELF loader
+SUSPEND = os.path.expanduser(os.environ.get("PS5_SUSPEND_PAYLOAD", "~/.local/share/ps5/payloads/suspend.elf"))
+REST_SETTLE_SECONDS = 60    # a wake sent sooner after entering rest is ignored
+PROTOCOL = "00030010"       # PS5 discovery protocol version
+WAIT_SECONDS = 90
+
+
+def regist_key():
+    with open(SETTINGS) as f:
+        hosts = json.load(f)["settings"]["registered_hosts"]
+    host = next((h for h in hosts if h.get("target", "").startswith("PS5")), hosts[0])
+    raw = base64.b64decode(host["rp_regist_key"]).split(b"\0")[0].decode()
+    return int(raw, 16)  # chiaki: strtoull(regist_key, NULL, 16)
+
+
+def send(message, expect_reply=False):
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.settimeout(2)
+        s.sendto(message.encode() + b"\0", (HOST, PORT))
+        if not expect_reply:
+            return None
+        try:
+            return s.recvfrom(2048)[0].decode(errors="replace")
+        except socket.timeout:
+            return None
+
+
+def status():
+    reply = send(f"SRCH * HTTP/1.1\ndevice-discovery-protocol-version:{PROTOCOL}\n", expect_reply=True)
+    if reply is None:
+        return "off"  # or unreachable: no answer at all
+    return "on" if " 200 " in reply.splitlines()[0] else "rest"
+
+
+def wait_for(wanted, seconds):
+    for _ in range(seconds // 3):
+        if status() == wanted:
+            return True
+        time.sleep(3)
+    return status() == wanted
+
+
+def enter_rest():
+    """Sends the suspend payload; True once the console reports rest mode."""
+    with open(SUSPEND, "rb") as f:
+        payload = f.read()
+    with socket.create_connection((HOST, LOADER_PORT), timeout=5) as s:
+        s.sendall(payload)
+    return wait_for("rest", 30)
+
+
+def wake():
+    credential = regist_key()
+    send("WAKEUP * HTTP/1.1\nclient-type:vr\nauth-type:R\nmodel:w\napp-type:r\n"
+         f"user-credential:{credential}\ndevice-discovery-protocol-version:{PROTOCOL}\n")
+    print("Signal sent, waiting for the PS5 to come up", end="", flush=True)
+    for _ in range(WAIT_SECONDS // 3):
+        time.sleep(3)
+        if status() == "on":
+            print(" ok")
+            return 0
+        print(".", end="", flush=True)
+    print("\nThe PS5 didn't come up. Check its rest mode options (see ps5-wake --help).")
+    return 1
+
+
+def rest_and_maybe_wake(wake_after):
+    state = status()
+    if state == "off":
+        print("The PS5 doesn't answer: it's off or not on the network.")
+        return 1
+    if state == "on":
+        print("Putting the PS5 in rest mode...", flush=True)
+        try:
+            rested = enter_rest()
+        except OSError as e:
+            print(f"The payload loader (port {LOADER_PORT}) refused it: {e}")
+            return 1
+        if not rested:
+            print("The PS5 didn't go into rest mode.")
+            return 1
+        print("In rest mode.")
+        if wake_after:
+            print(f"Waiting {REST_SETTLE_SECONDS} s before waking it...", flush=True)
+            time.sleep(REST_SETTLE_SECONDS)
+    elif not wake_after:
+        print("The PS5 is already in rest mode.")
+        return 0
+    return wake() if wake_after else 0
+
+
+def main():
+    args = sys.argv[1:]
+    if "--rest" in args:
+        return rest_and_maybe_wake(False)
+    if "--restart" in args:
+        return rest_and_maybe_wake(True)
+    state = status()
+    labels = {"on": "on", "rest": "in rest mode", "off": "off or not on the network"}
+    if "--status" in args:
+        print(f"PS5 ({HOST}): {labels[state]}")
+        return 0 if state != "off" else 1
+    if state == "on":
+        print("The PS5 is already on.")
+        return 0
+    if state == "off":
+        print("The PS5 doesn't answer: it's off (not just in rest mode) or not on the network. It can't be woken.")
+        return 1
+
+    return wake()
+
+
+if __name__ == "__main__":
+    if "-h" in sys.argv or "--help" in sys.argv:
+        print(__doc__)
+        sys.exit(0)
+    sys.exit(main())
