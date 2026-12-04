@@ -62,6 +62,17 @@ finish() {
     # hyprpm fetches the headers of the running Hyprland
     [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || { echo "run it from Hyprland" >&2; exit 1; }
     left=""
+    # sudo (hyprpm, tailscale) asks once, here: a Ctrl+C at a password prompt
+    # counts as failed attempts, and three lock the account for 10 minutes
+    # (faillock). Skipped steps then never land on a prompt.
+    if ! has_plugin || ! has_tailscale; then
+        sudo -v || { echo "sudo is needed for the plugin and Tailscale" >&2; exit 1; }
+        # Kept fresh while this runs (hyprpm update alone can pass sudo's 5
+        # minutes); never prompts again, just stops once it can't refresh
+        (while sudo -n -v 2>/dev/null; do sleep 60; done) &
+        sudo_keeper=$!
+        trap 'kill "$sudo_keeper" 2>/dev/null' EXIT
+    fi
     # Ctrl+C stops the step running (its program gets it) and moves on: the
     # step counts as left and a later --finish offers it again
     trap 'echo' INT
