@@ -732,6 +732,37 @@ Singleton {
         onExited: writer.next()
     }
 
+    // ------------------------------------------------------------ default wallpaper
+
+    // No wallpaper yet (a fresh install) or its file is gone: default.* in
+    // the wallpaper folder (bootstrap.sh copies the repo's), else the first
+    // one there. Checked once, when settings and the folder's list are in.
+    property bool _checkedWallpaper: false
+    readonly property bool _canCheckWallpaper: Settings.loaded && WallpaperService.images.length > 0
+    on_CanCheckWallpaperChanged: if (_canCheckWallpaper && !_checkedWallpaper) {
+        _checkedWallpaper = true;
+        if (root.wallpaper === "")
+            pickDefaultWallpaper();
+        else
+            wallpaperExists.running = true;
+    }
+
+    Process {
+        id: wallpaperExists
+        command: ["test", "-e", root.wallpaper]
+        onExited: code => {
+            if (code !== 0)
+                root.pickDefaultWallpaper();
+        }
+    }
+
+    function pickDefaultWallpaper(): void {
+        const images = WallpaperService.images;
+        const pick = images.find(p => /\/default\.[^/]+$/.test(p)) ?? images[0];
+        if (pick)
+            setWallpaper(pick);
+    }
+
     // ------------------------------------------------------------ startup
 
     // Apply once at startup, when settings are read and (for wallpaper

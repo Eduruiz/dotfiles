@@ -144,6 +144,12 @@ else
     echo "already installed"
 fi
 
+step "Wallpapers (Wallpapers/ into ~/Wallpapers)"
+# Copied, not linked: ~/Wallpapers is your own folder. casquinha starts with
+# default.* (or the first one) until you pick another.
+mkdir -p "$HOME/Wallpapers"
+cp --update=none Wallpapers/* "$HOME/Wallpapers/"
+
 step "Cursor (Bibata-Modern-Classic)"
 if [ ! -d "$data/icons/Bibata-Modern-Classic" ]; then
     tmp=$(mktemp -d)

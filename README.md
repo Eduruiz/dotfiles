@@ -16,6 +16,7 @@ My Arch Linux setup: Hyprland with **casquinha**, my own [Quickshell](https://qu
 | `mise` | Global dev tool versions (node, hugo...); projects pin their own |
 | `fcitx5`, `git`, `ctags`, `profile`, `local`, `scripts`, `systemd` | Input method, git settings and ignores, login env, personal scripts, user units |
 | `system/` | Not stowed: pacman hook, UI font, greeter, logind, installed by `bootstrap.sh` |
+| `Wallpapers/` | Not stowed: the default wallpaper, copied to `~/Wallpapers` by `bootstrap.sh` |
 | `pkglist.txt`, `flatpak.txt` | Every installed package and Flatpak app, kept current automatically |
 
 The theme follows the wallpaper (matugen) into Hyprland, kitty, Neovim, GTK, Qt and KDE apps, Zathura, yazi and the folder icons.
@@ -38,6 +39,7 @@ The theme follows the wallpaper (matugen) into Hyprland, kitty, Neovim, GTK, Qt 
 - links the configs (stow);
 - clones oh-my-zsh and powerlevel10k;
 - installs the Tela icon theme (pinned commit) and the Bibata cursor (hash-checked);
+- copies the default wallpaper to `~/Wallpapers`;
 - installs the system pieces: pacman hook, Google Sans Flex for every user, greeter, logind lid settings;
 - enables the services;
 - installs `flatpak.txt` from Flathub, the Dropbox client and gnirehtet (pinned, hash-checked);
