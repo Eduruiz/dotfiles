@@ -2,6 +2,7 @@
 acpi
 adw-gtk-theme
 alsa-utils
+android-tools
 android-udev
 archlinux-keyring
 audacity
