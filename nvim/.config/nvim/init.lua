@@ -114,7 +114,7 @@ vim.api.nvim_create_autocmd("TextYankPost", {
   end,
 })
 
--- Kitty margin management
+-- Kitty margin management: none while nvim is open, kitty.conf's after
 vim.api.nvim_create_autocmd("VimEnter", {
   callback = function()
     vim.defer_fn(function()
@@ -125,7 +125,7 @@ vim.api.nvim_create_autocmd("VimEnter", {
 
 vim.api.nvim_create_autocmd("VimLeave", {
   callback = function()
-    vim.cmd("silent !kitty @ set-spacing margin=21.75")
+    vim.cmd("silent !kitty @ set-spacing margin=default")
   end,
 })
 
