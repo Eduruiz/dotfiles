@@ -12,6 +12,12 @@ file='GoogleSansFlex[ROND,opsz,slnt,wdth,wght].ttf'
 sha256=a9ac770798857d5e8ac593ced42b22e40a7c08cec98319f92b0eccc2783a77ba
 dest=/usr/local/share/fonts/google-sans-flex
 
+# Already there with this hash: nothing to download
+if echo "$sha256  $dest/$file" | sha256sum -c --quiet - 2>/dev/null; then
+    echo "already installed"
+    exit 0
+fi
+
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 curl -fsSL -o "$tmp/font.ttf" "$base/GoogleSansFlex%5BROND,opsz,slnt,wdth,wght%5D.ttf"

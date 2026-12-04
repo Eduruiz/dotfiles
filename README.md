@@ -51,7 +51,7 @@ The theme follows the wallpaper (matugen) into Hyprland, kitty, Neovim, GTK, Qt 
 - sets the GTK defaults (theme, icons, cursor, fonts) and the default apps;
 - switches the login shell to zsh.
 
-It can be run again at any time: each step skips or redoes what's already there. If stow stops on a file already in `~`, move that file away and run again.
+It can be run again at any time, to bring a machine up to date (`~/.dotfiles/bootstrap.sh`, or the `curl` line, which pulls first): each step skips or redoes what's already there, and only what's still left by hand gets the login reminder. It also upgrades the system (`pacman -Syu`) and sets the GTK and default-app settings again, over changes made outside the repo. If stow stops on a file already in `~`, move that file away and run again.
 
 ### After the reboot
 

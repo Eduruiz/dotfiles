@@ -49,6 +49,15 @@ step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 next_steps="${XDG_STATE_HOME:-$HOME/.local/state}/bootstrap-next-steps.txt"
 plugin_url=https://github.com/yayuuu/hyprland-scroll-overview
 
+# What --finish does, each checked the same way here and at the end of a
+# run (which lists only what's left, or nothing). The keyring lookup has a
+# timeout: from a console it can't ask to unlock.
+has_plugin() { hyprpm list 2>/dev/null | grep -q scrolloverview; }
+has_tailscale() { tailscale status >/dev/null 2>&1; }
+has_identity() { [ -n "$(git config --global user.email)" ]; }
+has_github() { gh auth status >/dev/null 2>&1; }
+has_ntfy() { timeout 5 secret-tool lookup service ntfy key topic >/dev/null 2>&1; }
+
 finish() {
     # hyprpm fetches the headers of the running Hyprland
     [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || { echo "run it from Hyprland" >&2; exit 1; }
@@ -59,7 +68,7 @@ finish() {
     echo "Ctrl+C skips a step."
 
     step "Hyprland plugin (scrolloverview, workspace overview)"
-    if hyprpm list 2>/dev/null | grep -q scrolloverview; then
+    if has_plugin; then
         echo "already installed"
     elif hyprpm update && hyprpm add "$plugin_url" && hyprpm enable scrolloverview &&
         hyprpm reload && hyprctl reload >/dev/null; then
@@ -69,14 +78,14 @@ finish() {
     fi
 
     step "Tailscale"
-    if tailscale status >/dev/null 2>&1; then
+    if has_tailscale; then
         echo "already signed in"
     elif ! sudo tailscale up; then
         left="$left tailscale"
     fi
 
     step "git identity and GitHub"
-    if [ -n "$(git config --global user.email)" ]; then
+    if has_identity; then
         echo "identity already set"
     elif ! {
         printf 'Name for commits: ' && read -r name && [ -n "$name" ] &&
@@ -85,14 +94,14 @@ finish() {
     }; then
         left="$left git-identity"
     fi
-    if gh auth status >/dev/null 2>&1; then
+    if has_github; then
         echo "GitHub already signed in"
     elif ! { gh auth login && gh auth setup-git; }; then
         left="$left github"
     fi
 
     step "ntfy topic (keyring; the shell reads it as NTFY_TOPIC)"
-    if secret-tool lookup service ntfy key topic >/dev/null 2>&1; then
+    if has_ntfy; then
         echo "already stored"
     else
         echo "Paste the topic (the input is hidden):"
@@ -249,17 +258,34 @@ if [ "$(getent passwd "$USER" | cut -d: -f7)" != /usr/bin/zsh ]; then
     chsh -s /usr/bin/zsh
 fi
 
-mkdir -p "$(dirname "$next_steps")"
-cat >"$next_steps" <<'EOF'
-Finish the setup from Hyprland: click "Finish setup" on the login
-notification, or run in a terminal:
+# Only what's left goes in the file (none: no file, no login reminder), so a
+# run on a machine already set up leaves nothing behind
+left=""
+has_plugin || left="$left
+  - the Hyprland plugin (until then Hyprland lists \"unknown config key
+    plugin.scrolloverview...\")"
+has_tailscale || left="$left
+  - Tailscale sign-in"
+has_identity || left="$left
+  - the git identity (name and e-mail)"
+has_github || left="$left
+  - GitHub sign-in"
+has_ntfy || left="$left
+  - the ntfy topic"
+if [ -z "$left" ]; then
+    rm -f "$next_steps"
+    step "Done. Nothing left to do by hand."
+else
+    mkdir -p "$(dirname "$next_steps")"
+    {
+        printf 'Left to do, from Hyprland:%s\n\n' "$left"
+        cat <<'EOF'
+Click "Finish setup" on the login notification, or run in a terminal:
       ~/.dotfiles/bootstrap.sh --finish
-
-It installs the Hyprland plugin (until then Hyprland lists "unknown config
-key plugin.scrolloverview..."), signs in to Tailscale and GitHub, sets the
-git identity and stores the ntfy topic, skipping what's done. When all is,
-it deletes this file and the login notification stops. Dropbox asks for its
-sign-in by itself.
+It skips what's done; once all is, it deletes this file and the login
+notification stops. Dropbox asks for its sign-in by itself.
 EOF
-step "Done. Reboot, log in, and click \"Finish setup\" on the notification"
-cat "$next_steps"
+    } >"$next_steps"
+    step "Done. Log in to Hyprland (reboot first on a new install), then \"Finish setup\""
+    cat "$next_steps"
+fi
