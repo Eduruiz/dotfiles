@@ -53,6 +53,10 @@ finish() {
     # hyprpm fetches the headers of the running Hyprland
     [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || { echo "run it from Hyprland" >&2; exit 1; }
     left=""
+    # Ctrl+C stops the step running (its program gets it) and moves on: the
+    # step counts as left and a later --finish offers it again
+    trap 'echo' INT
+    echo "Ctrl+C skips a step."
 
     step "Hyprland plugin (scrolloverview, workspace overview)"
     if hyprpm list 2>/dev/null | grep -q scrolloverview; then
@@ -72,15 +76,14 @@ finish() {
     fi
 
     step "git identity and GitHub"
-    if [ -z "$(git config --global user.email)" ]; then
-        printf 'Name for commits: '
-        read -r name
-        printf 'E-mail for commits: '
-        read -r email
-        git config --global user.name "$name"
-        git config --global user.email "$email"
-    else
+    if [ -n "$(git config --global user.email)" ]; then
         echo "identity already set"
+    elif ! {
+        printf 'Name for commits: ' && read -r name && [ -n "$name" ] &&
+            printf 'E-mail for commits: ' && read -r email && [ -n "$email" ] &&
+            git config --global user.name "$name" && git config --global user.email "$email"
+    }; then
+        left="$left git-identity"
     fi
     if gh auth status >/dev/null 2>&1; then
         echo "GitHub already signed in"
