@@ -145,7 +145,10 @@ Left to do by hand, from Hyprland:
   - Hyprland plugin (workspace overview; until then Hyprland lists
     "unknown config key plugin.scrolloverview..." errors):
       hyprpm update && { hyprpm list | grep -q scrolloverview || hyprpm add https://github.com/yayuuu/hyprland-scroll-overview; } && hyprpm enable scrolloverview && hyprpm reload && hyprctl reload
-  - Dropbox: dropbox.com/install-linux, then sign in (started by hypr/conf/execs.lua)
+  - Dropbox (official headless client; it updates itself): download it, then
+    run it once and open the link it prints to sign in. Later logins start it
+    from hypr/conf/execs.lua.
+      cd ~ && curl -fL "https://www.dropbox.com/download?plat=lnx.x86_64" | tar xzf - && ~/.dropbox-dist/dropboxd
   - Tailscale: sudo tailscale up
   - Apps outside pacman/Flathub/mise: see "Manual installs" in the README
 

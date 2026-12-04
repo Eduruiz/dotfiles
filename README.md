@@ -54,9 +54,11 @@ It can be run again at any time: each step skips or redoes what's already there.
   hyprpm update && { hyprpm list | grep -q scrolloverview || hyprpm add https://github.com/yayuuu/hyprland-scroll-overview; } && hyprpm enable scrolloverview && hyprpm reload && hyprctl reload
   ```
 - **Tailscale:** `sudo tailscale up`
-- **Dropbox:** the official Linux install (dropbox.com/install-linux), then sign in; `hypr/conf/execs.lua` starts it.
+- **Dropbox** (official headless client, updates itself): download it, run it once and open the link it prints to sign in; later logins start it from `hypr/conf/execs.lua`.
+  ```bash
+  cd ~ && curl -fL "https://www.dropbox.com/download?plat=lnx.x86_64" | tar xzf - && ~/.dropbox-dist/dropboxd
+  ```
 - **Manual installs:** apps that aren't in pacman, Flathub or mise. Download each from its official release page and check its sha256:
-  - ngrok
   - gnirehtet (reverse tethering for Android)
 
 ## Keeping it current
