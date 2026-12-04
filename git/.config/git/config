@@ -1,0 +1,20 @@
+# Shared git settings. git reads this file and then ~/.gitconfig, which
+# keeps what is per machine or personal: user.name and user.email
+# (bootstrap.sh --finish asks), the gh credential helpers (gh auth
+# setup-git), tool ids. The global ignore list is ./ignore, git's default.
+
+[init]
+	defaultBranch = main
+[pull]
+	rebase = true
+[merge]
+	conflictStyle = zdiff3
+
+# delta (github.com/dandavison/delta) for diffs and git add -p
+[core]
+	pager = delta
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	navigate = true
+	dark = true

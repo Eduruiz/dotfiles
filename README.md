@@ -14,7 +14,7 @@ My Arch Linux setup: Hyprland with **casquinha**, my own [Quickshell](https://qu
 | `gtk`, `qt6ct`, `icons`, `fontconfig` | Toolkit settings, the Casquinha icon theme (over Tela), font defaults |
 | `zathura`, `yazi` | PDF viewer, terminal file manager (Thunar is the graphical one) |
 | `mise` | Global dev tool versions (node, hugo...); projects pin their own |
-| `fcitx5`, `git`, `ctags`, `profile`, `local`, `scripts`, `systemd` | Input method, git ignores, login env, personal scripts, user units |
+| `fcitx5`, `git`, `ctags`, `profile`, `local`, `scripts`, `systemd` | Input method, git settings and ignores, login env, personal scripts, user units |
 | `system/` | Not stowed: pacman hook, UI font, greeter, logind, installed by `bootstrap.sh` |
 | `pkglist.txt`, `flatpak.txt` | Every installed package and Flatpak app, kept current automatically |
 
@@ -42,7 +42,7 @@ The theme follows the wallpaper (matugen) into Hyprland, kitty, Neovim, GTK, Qt 
 - enables the services;
 - installs `flatpak.txt` from Flathub, the Dropbox client and gnirehtet (pinned, hash-checked);
 - installs the mise tools;
-- sets the GTK defaults (theme, icons, cursor, fonts), the default apps and the global gitignore;
+- sets the GTK defaults (theme, icons, cursor, fonts) and the default apps;
 - switches the login shell to zsh.
 
 It can be run again at any time: each step skips or redoes what's already there. If stow stops on a file already in `~`, move that file away and run again.

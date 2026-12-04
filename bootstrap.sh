@@ -232,8 +232,6 @@ run_bus sh -c '
     # Thunar: each folder keeps its own view (icons, list...)
     xfconf-query -c thunar -p /misc-directory-specific-settings -n -t bool -s true
 '
-# The global gitignore (git package) only counts once git is told about it
-git config --global core.excludesfile "~/.gitignore-global"
 xdg-mime default thunar.desktop inode/directory
 xdg-mime default org.pwmt.zathura.desktop application/pdf
 xdg-mime default feh.desktop image/png image/jpeg image/gif image/webp
