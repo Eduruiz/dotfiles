@@ -40,7 +40,7 @@ The theme follows the wallpaper (matugen) into Hyprland, kitty, Neovim, GTK, Qt 
 - installs the Tela icon theme (pinned commit) and the Bibata cursor (hash-checked);
 - installs the system pieces: pacman hook, Google Sans Flex for every user, greeter, logind lid settings;
 - enables the services;
-- installs `flatpak.txt` from Flathub;
+- installs `flatpak.txt` from Flathub, the Hyprland plugin and the Dropbox client;
 - installs the mise tools;
 - sets the GTK defaults (theme, icons, cursor, fonts) and the default apps;
 - switches the login shell to zsh.
@@ -49,14 +49,14 @@ It can be run again at any time: each step skips or redoes what's already there.
 
 ### By hand
 
-- **Hyprland plugin** (workspace overview), from a Hyprland session:
+- **Hyprland plugin** (workspace overview), only if the bootstrap's hyprpm step failed:
   ```bash
   hyprpm update && { hyprpm list | grep -q scrolloverview || hyprpm add https://github.com/yayuuu/hyprland-scroll-overview; } && hyprpm enable scrolloverview && hyprpm reload && hyprctl reload
   ```
 - **Tailscale:** `sudo tailscale up`
-- **Dropbox** (official headless client, updates itself): download it, run it once and open the link it prints to sign in; later logins start it from `hypr/conf/execs.lua`.
+- **Dropbox sign-in:** the bootstrap installs the official headless client (it updates itself) and the login starts it. To link the account, restart it in a terminal and open the link it prints; Ctrl+C once it syncs:
   ```bash
-  cd ~ && curl -fL "https://www.dropbox.com/download?plat=lnx.x86_64" | tar xzf - && ~/.dropbox-dist/dropboxd
+  pkill -x dropbox; ~/.dropbox-dist/dropboxd
   ```
 - **Manual installs:** apps that aren't in pacman, Flathub or mise. Download each from its official release page and check its sha256:
   - gnirehtet (reverse tethering for Android)

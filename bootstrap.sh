@@ -105,6 +105,28 @@ step "Flatpak apps (flatpak.txt)"
 sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 xargs -r sudo flatpak install -y --noninteractive flathub <flatpak.txt
 
+step "Hyprland plugin (scrolloverview, workspace overview)"
+# hyprpm builds against the installed Hyprland, so no session is needed; the
+# login loads it (hyprpm reload in hypr/conf/execs.lua). If it fails, the
+# step stays in the list printed at the end.
+plugin_url=https://github.com/yayuuu/hyprland-scroll-overview
+plugin_ok=
+if hyprpm update && { hyprpm list | grep -q scrolloverview || hyprpm add "$plugin_url"; } && hyprpm enable scrolloverview; then
+    plugin_ok=1
+else
+    echo "hyprpm failed; left for after the reboot" >&2
+fi
+
+step "Dropbox (official headless client)"
+# The client updates itself after this; signing in is left for after the
+# reboot (it needs a browser). Latest build, so no hash to check: HTTPS from
+# dropbox.com, as its install page does it.
+if [ ! -x "$HOME/.dropbox-dist/dropboxd" ]; then
+    curl -fsSL "https://www.dropbox.com/download?plat=lnx.x86_64" | tar -xzf - -C "$HOME"
+else
+    echo "already installed"
+fi
+
 step "mise tools (~/.config/mise/config.toml)"
 mise install
 
@@ -139,21 +161,24 @@ fi
 # notification at login while the file is there (hypr/conf/execs.lua)
 next_steps="${XDG_STATE_HOME:-$HOME/.local/state}/bootstrap-next-steps.txt"
 mkdir -p "$(dirname "$next_steps")"
-cat >"$next_steps" <<'EOF'
-Left to do by hand, from Hyprland:
-
-  - Hyprland plugin (workspace overview; until then Hyprland lists
-    "unknown config key plugin.scrolloverview..." errors):
+{
+    printf 'Left to do by hand, from Hyprland:\n\n'
+    [ -n "$plugin_ok" ] || cat <<'EOF'
+  - Hyprland plugin (workspace overview; the install above failed, and until
+    it's there Hyprland lists "unknown config key plugin.scrolloverview..."):
       hyprpm update && { hyprpm list | grep -q scrolloverview || hyprpm add https://github.com/yayuuu/hyprland-scroll-overview; } && hyprpm enable scrolloverview && hyprpm reload && hyprctl reload
-  - Dropbox (official headless client; it updates itself): download it, then
-    run it once and open the link it prints to sign in. Later logins start it
-    from hypr/conf/execs.lua.
-      cd ~ && curl -fL "https://www.dropbox.com/download?plat=lnx.x86_64" | tar xzf - && ~/.dropbox-dist/dropboxd
+EOF
+    cat <<'EOF'
+  - Dropbox sign-in: the login started it (hypr/conf/execs.lua), waiting for
+    an account. Restart it in a terminal and open the link it prints; once
+    it syncs, Ctrl+C (later logins start it again):
+      pkill -x dropbox; ~/.dropbox-dist/dropboxd
   - Tailscale: sudo tailscale up
   - Apps outside pacman/Flathub/mise: see "Manual installs" in the README
 
 When all is done, delete this file; the login notification stops with it:
       rm ~/.local/state/bootstrap-next-steps.txt
 EOF
+} >"$next_steps"
 step "Done. Reboot; then the steps below, also in $next_steps"
 cat "$next_steps"
