@@ -40,7 +40,7 @@ The theme follows the wallpaper (matugen) into Hyprland, kitty, Neovim, GTK, Qt 
 - installs the Tela icon theme (pinned commit) and the Bibata cursor (hash-checked);
 - installs the system pieces: pacman hook, Google Sans Flex for every user, greeter, logind lid settings;
 - enables the services;
-- installs `flatpak.txt` from Flathub, the Hyprland plugin and the Dropbox client;
+- installs `flatpak.txt` from Flathub, the Hyprland plugin, the Dropbox client and gnirehtet (pinned, hash-checked);
 - installs the mise tools;
 - sets the GTK defaults (theme, icons, cursor, fonts) and the default apps;
 - switches the login shell to zsh.
@@ -54,12 +54,10 @@ It can be run again at any time: each step skips or redoes what's already there.
   hyprpm update && { hyprpm list | grep -q scrolloverview || hyprpm add https://github.com/yayuuu/hyprland-scroll-overview; } && hyprpm enable scrolloverview && hyprpm reload && hyprctl reload
   ```
 - **Tailscale:** `sudo tailscale up`
-- **Dropbox sign-in:** the bootstrap installs the official headless client (it updates itself) and the login starts it. To link the account, restart it in a terminal and open the link it prints; Ctrl+C once it syncs:
+- **Dropbox sign-in:** the bootstrap installs the official headless client (it updates itself) and the login starts it. Click its icon in the bar's tray, then "Sign in". Without the icon, restart it in a terminal and open the link it prints:
   ```bash
   pkill -x dropbox; ~/.dropbox-dist/dropboxd
   ```
-- **Manual installs:** apps that aren't in pacman, Flathub or mise. Download each from its official release page and check its sha256:
-  - gnirehtet (reverse tethering for Android)
 
 ## Keeping it current
 

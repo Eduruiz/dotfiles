@@ -33,6 +33,11 @@ tela_commit=a1fffc5bfab716bd022dd228ee96fe3965cdb33d
 bibata_url=https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.7/Bibata-Modern-Classic.tar.xz
 bibata_sha256=7d3495864e5bbef02f5e77de760b2905903b63c71495a78ef6306d19a3b556d8
 
+# Reverse tethering for Android over adb (github.com/Genymobile/gnirehtet);
+# not packaged, last release 2021
+gnirehtet_url=https://github.com/Genymobile/gnirehtet/releases/download/v2.5.1/gnirehtet-rust-linux64-v2.5.1.zip
+gnirehtet_sha256=dee55499ca4fef00ce2559c767d2d8130163736d43fdbce753e923e75309c275
+
 step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 
 step "Packages (pkglist.txt)"
@@ -127,6 +132,21 @@ else
     echo "already installed"
 fi
 
+step "gnirehtet (v2.5.1)"
+# The binary finds gnirehtet.apk next to itself; the link in ~/.local/bin
+# puts it on PATH
+if [ ! -x "$data/gnirehtet/gnirehtet" ]; then
+    tmp=$(mktemp -d)
+    curl -fsSL -o "$tmp/gnirehtet.zip" "$gnirehtet_url"
+    echo "$gnirehtet_sha256  $tmp/gnirehtet.zip" | sha256sum -c --quiet -
+    mkdir -p "$data/gnirehtet" "$HOME/.local/bin"
+    bsdtar -xf "$tmp/gnirehtet.zip" -C "$data/gnirehtet" --strip-components 1
+    ln -sf "$data/gnirehtet/gnirehtet" "$HOME/.local/bin/gnirehtet"
+    rm -rf "$tmp"
+else
+    echo "already installed"
+fi
+
 step "mise tools (~/.config/mise/config.toml)"
 mise install
 
@@ -169,12 +189,11 @@ mkdir -p "$(dirname "$next_steps")"
       hyprpm update && { hyprpm list | grep -q scrolloverview || hyprpm add https://github.com/yayuuu/hyprland-scroll-overview; } && hyprpm enable scrolloverview && hyprpm reload && hyprctl reload
 EOF
     cat <<'EOF'
-  - Dropbox sign-in: the login started it (hypr/conf/execs.lua), waiting for
-    an account. Restart it in a terminal and open the link it prints; once
-    it syncs, Ctrl+C (later logins start it again):
+  - Dropbox sign-in: the login starts it (hypr/conf/execs.lua); click its icon
+    in the bar's tray, then "Sign in". No icon? Restart it in a terminal and
+    open the link it prints:
       pkill -x dropbox; ~/.dropbox-dist/dropboxd
   - Tailscale: sudo tailscale up
-  - Apps outside pacman/Flathub/mise: see "Manual installs" in the README
 
 When all is done, delete this file; the login notification stops with it:
       rm ~/.local/state/bootstrap-next-steps.txt
