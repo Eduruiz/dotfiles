@@ -25,8 +25,9 @@ Scope {
             readonly property bool shown: ShellState.launcherMode === "quick" && ShellState.launcherScreen === modelData.name
             property string searchText: ""
             readonly property int maxResults: 8
-            // Modes by prefix: "." emoji, ";" clipboard, "=" calculator, else apps.
-            readonly property string mode: searchText.startsWith(".") ? "emoji" : searchText.startsWith(";") ? "clipboard" : searchText.startsWith("=") ? "calc" : "apps"
+            // Modes by prefix: "." emoji, ";" clipboard, "=" calculator, "!" run
+            // a command, else apps.
+            readonly property string mode: searchText.startsWith(".") ? "emoji" : searchText.startsWith(";") ? "clipboard" : searchText.startsWith("=") ? "calc" : searchText.startsWith("!") ? "run" : "apps"
             readonly property string term: mode === "apps" ? searchText : searchText.slice(1)
             // Every mode yields items { kind, title, subtitle, src, glyph, material, payload }.
             readonly property var results: {
@@ -50,6 +51,16 @@ Scope {
                                 payload: e
                             }));
                 }
+                if (mode === "run")
+                    return term.trim() !== "" ? [
+                        {
+                            kind: "run",
+                            title: term.trim(),
+                            subtitle: I18n.tr("Enter runs it in the background · Shift+Enter in a terminal"),
+                            material: "terminal",
+                            payload: term.trim()
+                        }
+                    ] : [];
                 if (mode === "calc")
                     return calcResult !== "" ? [
                         {
@@ -131,10 +142,12 @@ Scope {
                 ShellState.closeLauncher();
             }
 
-            function launch(item) {
+            function launch(item, inTerminal) {
                 if (!item)
                     return;
-                if (item.kind === "app")
+                if (item.kind === "run")
+                    runCommand(item.payload, inTerminal);
+                else if (item.kind === "app")
                     AppsService.launch(item.payload);
                 else if (item.kind === "emoji")
                     EmojiService.copy(item.payload);
@@ -143,6 +156,16 @@ Scope {
                 else if (item.kind === "calc")
                     Quickshell.execDetached(["wl-copy", "--", item.payload]);
                 close();
+            }
+
+            // "!" commands run from the home folder through sh, the command as
+            // an argument (never interpolated). In the background a failure
+            // shows a notification; in a terminal, kitty stays open at the end.
+            function runCommand(cmd: string, inTerminal: bool): void {
+                if (inTerminal)
+                    Quickshell.execDetached(["sh", "-c", 'cd "$HOME" && exec kitty --hold sh -c "$1"', "sh", cmd]);
+                else
+                    Quickshell.execDetached(["sh", "-c", 'cd "$HOME" && sh -c "$1" >/dev/null 2>&1 || notify-send -a Launcher "Command failed" "$1"', "sh", cmd]);
             }
 
             // The pointer counts (hover highlights, hover picks a row) only
@@ -282,7 +305,7 @@ Scope {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: search.text === ""
-                                    text: I18n.tr("Search apps…   . emoji   ; clipboard   = calculate")
+                                    text: I18n.tr("Search apps…   . emoji   ; clipboard   = calculate   ! run")
                                     color: Theme.textMuted
                                     font: search.font
                                 }
@@ -299,7 +322,7 @@ Scope {
                                         break;
                                     case Qt.Key_Return:
                                     case Qt.Key_Enter:
-                                        win.launch(win.results[list.currentIndex]);
+                                        win.launch(win.results[list.currentIndex], (event.modifiers & Qt.ShiftModifier) !== 0);
                                         break;
                                     case Qt.Key_Down:
                                         list.incrementCurrentIndex();
@@ -367,7 +390,7 @@ Scope {
                         Layout.leftMargin: 14
                         Layout.topMargin: 4
                         visible: win.results.length > 0
-                        text: win.mode === "emoji" ? "EMOJI" : win.mode === "clipboard" ? "CLIPBOARD" : win.mode === "calc" ? "CALCULATOR" : win.showingFrequent ? "FREQUENT" : "RESULTS"
+                        text: win.mode === "emoji" ? "EMOJI" : win.mode === "clipboard" ? "CLIPBOARD" : win.mode === "calc" ? "CALCULATOR" : win.mode === "run" ? "RUN" : win.showingFrequent ? "FREQUENT" : "RESULTS"
                         color: Theme.textMuted
                         font.family: Theme.fontText
                         font.pixelSize: Theme.fontSize - 5
@@ -562,7 +585,7 @@ Scope {
                         Layout.bottomMargin: 10
                         visible: win.results.length === 0
                         horizontalAlignment: Text.AlignHCenter
-                        text: win.mode === "calc" ? I18n.tr("Type an expression: =2*3+10%, =20 USD to BRL") : win.mode !== "apps" ? I18n.tr("Nothing found") : win.showingFrequent ? I18n.tr("Start typing to search — your most used apps will show up here") : I18n.tr("No apps found · press ⇥ to browse all apps")
+                        text: win.mode === "calc" ? I18n.tr("Type an expression: =2*3+10%, =20 USD to BRL") : win.mode === "run" ? I18n.tr("Type a command: !~/script.sh") : win.mode !== "apps" ? I18n.tr("Nothing found") : win.showingFrequent ? I18n.tr("Start typing to search — your most used apps will show up here") : I18n.tr("No apps found · press ⇥ to browse all apps")
                         color: Theme.textMuted
                         font.family: Theme.fontText
                         font.pixelSize: Theme.fontSize - 2
