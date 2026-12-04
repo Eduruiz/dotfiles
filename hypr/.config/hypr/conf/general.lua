@@ -139,8 +139,11 @@ hl.config({
             wallpaper = 0, -- 0: global only (2 also drew a per-workspace copy, looked cropped)
             wallpaper_layer = "auto",
             blur = false,
+            -- Off: the shadow is drawn under the whole card, and with no wallpaper
+            -- copy in it the card's empty parts (bar, gaps) showed it black;
+            -- without it the cards are see-through to the wallpaper behind
             shadow = {
-                enabled = true,
+                enabled = false,
                 range = 50,
             },
         },
