@@ -464,9 +464,11 @@ Singleton {
         // update notification sends "Details" as both)
         readonly property var listedActions: defaultAction && !buttonActions.some(a => a.text === defaultAction.text) ? [defaultAction, ...buttonActions] : buttonActions
 
-        // Popup lifetime in ms; 0 means it stays until dismissed
+        // Popup lifetime in ms; 0 means it stays until dismissed. The sender's
+        // expire timeout is in ms too: 0 asks for that (notify-send -t 0),
+        // -1 leaves it to us.
         readonly property int timeout: {
-            if (isCritical)
+            if (isCritical || expireTimeout === 0)
                 return 0;
             if (expireTimeout > 0)
                 return expireTimeout;
