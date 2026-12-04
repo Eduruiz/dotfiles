@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Renews the LG TV Developer Mode session (otherwise it expires after 50h and
-# sideloaded apps like Nuvio stop working).
+# Renews the LG TV Developer Mode session (otherwise it expires after 1000h,
+# about 42 days, and sideloaded apps like Nuvio stop working).
 #
 # Reads the session token from the TV over the dev-mode SSH (ares-cli device
 # "lgc1") and calls the same LG endpoint as the "Extend" button in the
