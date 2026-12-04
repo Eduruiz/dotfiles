@@ -6,7 +6,11 @@
 # Run it as your user from a base Arch install (archinstall: user, network,
 # bootloader), with the repo cloned to ~/.dotfiles; it asks for sudo when it
 # needs it. Safe to run again: each step skips or redoes what is there.
-# What can't be automated is printed at the end (and listed in the README).
+#
+# After the reboot, `bootstrap.sh --finish` (the login notification's
+# "Finish setup" opens it) does what needs the Hyprland session or an
+# account: the Hyprland plugin, Tailscale, GitHub, the git identity, the
+# ntfy topic.
 set -eu
 
 dotfiles=$(dirname "$(readlink -f "$0")")
@@ -39,6 +43,71 @@ gnirehtet_url=https://github.com/Genymobile/gnirehtet/releases/download/v2.5.1/g
 gnirehtet_sha256=dee55499ca4fef00ce2559c767d2d8130163736d43fdbce753e923e75309c275
 
 step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
+
+# Left for the session: Hyprland shows a notification at login while this
+# file is there (hypr/conf/execs.lua); --finish deletes it once all is done
+next_steps="${XDG_STATE_HOME:-$HOME/.local/state}/bootstrap-next-steps.txt"
+plugin_url=https://github.com/yayuuu/hyprland-scroll-overview
+
+finish() {
+    # hyprpm fetches the headers of the running Hyprland
+    [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || { echo "run it from Hyprland" >&2; exit 1; }
+    left=""
+
+    step "Hyprland plugin (scrolloverview, workspace overview)"
+    if hyprpm list 2>/dev/null | grep -q scrolloverview; then
+        echo "already installed"
+    elif hyprpm update && hyprpm add "$plugin_url" && hyprpm enable scrolloverview &&
+        hyprpm reload && hyprctl reload >/dev/null; then
+        :
+    else
+        left="$left plugin"
+    fi
+
+    step "Tailscale"
+    if tailscale status >/dev/null 2>&1; then
+        echo "already signed in"
+    elif ! sudo tailscale up; then
+        left="$left tailscale"
+    fi
+
+    step "git identity and GitHub"
+    if [ -z "$(git config --global user.email)" ]; then
+        printf 'Name for commits: '
+        read -r name
+        printf 'E-mail for commits: '
+        read -r email
+        git config --global user.name "$name"
+        git config --global user.email "$email"
+    else
+        echo "identity already set"
+    fi
+    if gh auth status >/dev/null 2>&1; then
+        echo "GitHub already signed in"
+    elif ! { gh auth login && gh auth setup-git; }; then
+        left="$left github"
+    fi
+
+    step "ntfy topic (keyring; the shell reads it as NTFY_TOPIC)"
+    if secret-tool lookup service ntfy key topic >/dev/null 2>&1; then
+        echo "already stored"
+    else
+        echo "Paste the topic (the input is hidden):"
+        secret-tool store --label="NTFY Topic" service ntfy key topic || left="$left ntfy"
+    fi
+
+    if [ -z "$left" ]; then
+        rm -f "$next_steps"
+        step "All done; the login reminder is gone. (Dropbox asks for its sign-in by itself.)"
+    else
+        step "Still left:$left. Run it again: ~/.dotfiles/bootstrap.sh --finish"
+    fi
+}
+
+if [ "${1:-}" = --finish ]; then
+    finish
+    exit 0
+fi
 
 step "Packages (pkglist.txt)"
 # Repos besides the official ones (sunshine comes from LizardByte's)
@@ -110,18 +179,6 @@ step "Flatpak apps (flatpak.txt)"
 sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 xargs -r sudo flatpak install -y --noninteractive flathub <flatpak.txt
 
-step "Hyprland plugin (scrolloverview, workspace overview)"
-# hyprpm builds against the installed Hyprland, so no session is needed; the
-# login loads it (hyprpm reload in hypr/conf/execs.lua). If it fails, the
-# step stays in the list printed at the end.
-plugin_url=https://github.com/yayuuu/hyprland-scroll-overview
-plugin_ok=
-if hyprpm update && { hyprpm list | grep -q scrolloverview || hyprpm add "$plugin_url"; } && hyprpm enable scrolloverview; then
-    plugin_ok=1
-else
-    echo "hyprpm failed; left for after the reboot" >&2
-fi
-
 step "Dropbox (official headless client)"
 # The client updates itself after this; signing in is left for after the
 # reboot (it needs a browser). Latest build, so no hash to check: HTTPS from
@@ -166,6 +223,8 @@ run_bus sh -c '
     # Thunar: each folder keeps its own view (icons, list...)
     xfconf-query -c thunar -p /misc-directory-specific-settings -n -t bool -s true
 '
+# The global gitignore (git package) only counts once git is told about it
+git config --global core.excludesfile "~/.gitignore-global"
 xdg-mime default thunar.desktop inode/directory
 xdg-mime default org.pwmt.zathura.desktop application/pdf
 xdg-mime default feh.desktop image/png image/jpeg image/gif image/webp
@@ -177,27 +236,17 @@ if [ "$(getent passwd "$USER" | cut -d: -f7)" != /usr/bin/zsh ]; then
     chsh -s /usr/bin/zsh
 fi
 
-# Kept in a file too: the reboot clears this console, and Hyprland shows a
-# notification at login while the file is there (hypr/conf/execs.lua)
-next_steps="${XDG_STATE_HOME:-$HOME/.local/state}/bootstrap-next-steps.txt"
 mkdir -p "$(dirname "$next_steps")"
-{
-    printf 'Left to do by hand, from Hyprland:\n\n'
-    [ -n "$plugin_ok" ] || cat <<'EOF'
-  - Hyprland plugin (workspace overview; the install above failed, and until
-    it's there Hyprland lists "unknown config key plugin.scrolloverview..."):
-      hyprpm update && { hyprpm list | grep -q scrolloverview || hyprpm add https://github.com/yayuuu/hyprland-scroll-overview; } && hyprpm enable scrolloverview && hyprpm reload && hyprctl reload
-EOF
-    cat <<'EOF'
-  - Dropbox sign-in: the login starts it (hypr/conf/execs.lua); click its icon
-    in the bar's tray, then "Sign in". No icon? Restart it in a terminal and
-    open the link it prints:
-      pkill -x dropbox; ~/.dropbox-dist/dropboxd
-  - Tailscale: sudo tailscale up
+cat >"$next_steps" <<'EOF'
+Finish the setup from Hyprland: click "Finish setup" on the login
+notification, or run in a terminal:
+      ~/.dotfiles/bootstrap.sh --finish
 
-When all is done, delete this file; the login notification stops with it:
-      rm ~/.local/state/bootstrap-next-steps.txt
+It installs the Hyprland plugin (until then Hyprland lists "unknown config
+key plugin.scrolloverview..."), signs in to Tailscale and GitHub, sets the
+git identity and stores the ntfy topic, skipping what's done. When all is,
+it deletes this file and the login notification stops. Dropbox asks for its
+sign-in by itself.
 EOF
-} >"$next_steps"
-step "Done. Reboot; then the steps below, also in $next_steps"
+step "Done. Reboot, log in, and click \"Finish setup\" on the notification"
 cat "$next_steps"

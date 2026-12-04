@@ -30,7 +30,7 @@ The theme follows the wallpaper (matugen) into Hyprland, kitty, Neovim, GTK, Qt 
    ~/.dotfiles/bootstrap.sh
    ```
 3. Reboot. The greeter comes up; log in to Hyprland.
-4. Finish by hand what the bootstrap lists at the end (see below).
+4. Click **Finish setup** on the login notification (see below).
 
 `bootstrap.sh`, in order:
 
@@ -40,24 +40,23 @@ The theme follows the wallpaper (matugen) into Hyprland, kitty, Neovim, GTK, Qt 
 - installs the Tela icon theme (pinned commit) and the Bibata cursor (hash-checked);
 - installs the system pieces: pacman hook, Google Sans Flex for every user, greeter, logind lid settings;
 - enables the services;
-- installs `flatpak.txt` from Flathub, the Hyprland plugin, the Dropbox client and gnirehtet (pinned, hash-checked);
+- installs `flatpak.txt` from Flathub, the Dropbox client and gnirehtet (pinned, hash-checked);
 - installs the mise tools;
-- sets the GTK defaults (theme, icons, cursor, fonts) and the default apps;
+- sets the GTK defaults (theme, icons, cursor, fonts), the default apps and the global gitignore;
 - switches the login shell to zsh.
 
 It can be run again at any time: each step skips or redoes what's already there. If stow stops on a file already in `~`, move that file away and run again.
 
-### By hand
+### After the reboot
 
-- **Hyprland plugin** (workspace overview), only if the bootstrap's hyprpm step failed:
-  ```bash
-  hyprpm update && { hyprpm list | grep -q scrolloverview || hyprpm add https://github.com/yayuuu/hyprland-scroll-overview; } && hyprpm enable scrolloverview && hyprpm reload && hyprctl reload
-  ```
-- **Tailscale:** `sudo tailscale up`
-- **Dropbox sign-in:** the bootstrap installs the official headless client (it updates itself) and the login starts it. Click its icon in the bar's tray, then "Sign in". Without the icon, restart it in a terminal and open the link it prints:
-  ```bash
-  pkill -x dropbox; ~/.dropbox-dist/dropboxd
-  ```
+The login shows a "Setup isn't finished" notification. Its **Finish setup** button opens a terminal running `bootstrap.sh --finish`, which does what needs the Hyprland session or an account, skipping what's done:
+
+- the Hyprland plugin (hyprpm builds it against the running Hyprland);
+- Tailscale and GitHub sign-ins;
+- the git identity (name and e-mail stay out of this public repo);
+- the ntfy topic, stored in the keyring.
+
+Once all is done, the notification stops. Dropbox asks for its own sign-in when it starts.
 
 ## Keeping it current
 
