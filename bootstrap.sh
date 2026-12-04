@@ -223,6 +223,12 @@ run_bus sh -c '
     $s font-name "Google Sans Flex Medium 11"
     $s document-font-name "Google Sans Flex 11"
     $s monospace-font-name "JetBrainsMono Nerd Font 11"
+    # GNOME Text Editor: for reading, not code (nvim is for that); the text
+    # area in the colors casquinha generates (a GtkSourceView scheme)
+    t="gsettings set org.gnome.TextEditor"
+    $t use-system-font false
+    $t custom-font "Google Sans Flex 12"
+    $t style-scheme casquinha
     # Thunar: each folder keeps its own view (icons, list...)
     xfconf-query -c thunar -p /misc-directory-specific-settings -n -t bool -s true
 '
