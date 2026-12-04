@@ -30,6 +30,6 @@ hl.on("hyprland.start", function()
 
     -- A fresh install (bootstrap.sh) leaves its last steps in a file while
     -- they're pending: "Finish setup" runs them in a terminal, a click on
-    -- the notification shows the file
-    hl.exec_cmd([[sleep 5; f="${XDG_STATE_HOME:-$HOME/.local/state}/bootstrap-next-steps.txt"; [ -f "$f" ] || exit 0; case "$(notify-send -a Setup -A finish="Finish setup" -A default=Open "Setup isn't finished" "The Hyprland plugin and a few sign-ins are left")" in finish) kitty --hold ~/.dotfiles/bootstrap.sh --finish ;; default) gnome-text-editor "$f" ;; esac]])
+    -- the notification shows the file. It stays until clicked or closed (-t 0)
+    hl.exec_cmd([[sleep 5; f="${XDG_STATE_HOME:-$HOME/.local/state}/bootstrap-next-steps.txt"; [ -f "$f" ] || exit 0; case "$(notify-send -a Setup -t 0 -A finish="Finish setup" -A default=Open "Setup isn't finished" "The Hyprland plugin and a few sign-ins are left")" in finish) kitty --hold ~/.dotfiles/bootstrap.sh --finish ;; default) gnome-text-editor "$f" ;; esac]])
 end)

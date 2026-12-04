@@ -24,7 +24,11 @@ The theme follows the wallpaper (matugen) into Hyprland, kitty, Neovim, GTK, Qt 
 ## Installing on a new machine
 
 1. Install Arch with `archinstall`: user, network, bootloader. No desktop profile needed.
-2. Clone and run the bootstrap as your user (it asks for sudo when it needs it):
+2. As your user (it asks for sudo when it needs it):
+   ```bash
+   curl -fsSL https://duruiz.com.br/setup | sh
+   ```
+   That's `install.sh`: it installs git, clones this repo to `~/.dotfiles` and runs `bootstrap.sh`. By hand, the same:
    ```bash
    sudo pacman -S --needed git
    git clone https://github.com/Eduruiz/dotfiles.git ~/.dotfiles
