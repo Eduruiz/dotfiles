@@ -41,6 +41,22 @@ local restartShell = "qs kill -c casquinha; for i in $(seq 50); do qs list -c ca
 hl.bind("CTRL + SUPER + R", hl.dsp.exec_cmd(restartShell),
     { description = "Shell: Restart" })
 
+-- Screenshots and OCR. A function: the overview's submap binds them too, so
+-- they work with the overview open.
+local grimFocused = "grim -o \"$(hyprctl activeworkspace -j | jq -r '.monitor')\""
+local function captureBinds()
+    hl.bind("SUPER + SHIFT + S", shell("screenshot"), { description = "Utilities: Screenshot" })
+    hl.bind("SUPER + SHIFT + P", shell("screenshot"))
+    hl.bind("SUPER + SHIFT + X", shell("ocr"), { description = "Utilities: Copy text from screen (OCR)" })
+    -- Full-screen screenshot of the focused monitor
+    hl.bind("Print", hl.dsp.exec_cmd(grimFocused .. " - | wl-copy"),
+        { locked = true, description = "Utilities: Screenshot >> clipboard" })
+    hl.bind("CTRL + Print", hl.dsp.exec_cmd(
+        "mkdir -p \"$(xdg-user-dir PICTURES)/Screenshots\" && " .. grimFocused ..
+        " - | tee \"$(xdg-user-dir PICTURES)/Screenshots/Screenshot_$(date '+%Y-%m-%d_%H.%M.%S').png\" | wl-copy"
+    ), { locked = true, description = "Utilities: Screenshot >> clipboard & file" })
+end
+
 ------------------------------------------------------------------ Overview (scrolloverview plugin)
 
 hl.bind("SUPER + Tab", function()
@@ -69,13 +85,12 @@ hl.define_submap("scrolloverview", function()
         hl.plugin.scrolloverview.overview("off")
     end, { mouse = true })
     hl.bind("mouse:274", hl.plugin.scrolloverview.window("close"), { mouse = true })
+    captureBinds()
 end)
 
 ------------------------------------------------------------------ Utilities
 
-hl.bind("SUPER + SHIFT + S", shell("screenshot"), { description = "Utilities: Screenshot" })
-hl.bind("SUPER + SHIFT + P", shell("screenshot"))
-hl.bind("SUPER + SHIFT + X", shell("ocr"), { description = "Utilities: Copy text from screen (OCR)" })
+captureBinds()
 hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a"), { description = "Utilities: Pick color >> clipboard" })
 
 -- Screen recording (gpu-screen-recorder); pressing again stops it
@@ -84,15 +99,6 @@ hl.bind("SUPER + ALT + R", shell("recordRegion"), { locked = true })
 hl.bind("CTRL + ALT + R", shell("recordScreen"), { locked = true, description = "Utilities: Record screen" })
 hl.bind("SUPER + SHIFT + ALT + R", shell("recordScreenAudio"),
     { locked = true, description = "Utilities: Record screen with audio" })
-
--- Full-screen screenshot of the focused monitor
-local grimFocused = "grim -o \"$(hyprctl activeworkspace -j | jq -r '.monitor')\""
-hl.bind("Print", hl.dsp.exec_cmd(grimFocused .. " - | wl-copy"),
-    { locked = true, description = "Utilities: Screenshot >> clipboard" })
-hl.bind("CTRL + Print", hl.dsp.exec_cmd(
-    "mkdir -p \"$(xdg-user-dir PICTURES)/Screenshots\" && " .. grimFocused ..
-    " - | tee \"$(xdg-user-dir PICTURES)/Screenshots/Screenshot_$(date '+%Y-%m-%d_%H.%M.%S').png\" | wl-copy"
-), { locked = true, description = "Utilities: Screenshot >> clipboard & file" })
 
 -- Zoom
 local function zoom(step)
