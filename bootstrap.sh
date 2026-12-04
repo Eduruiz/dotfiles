@@ -58,29 +58,30 @@ has_identity() { [ -n "$(git config --global user.email)" ]; }
 has_github() { gh auth status >/dev/null 2>&1; }
 has_ntfy() { timeout 5 secret-tool lookup service ntfy key topic >/dev/null 2>&1; }
 
+# [Y/n]: Enter or anything but n/N says yes
+ask() {
+    printf '%s [Y/n] ' "$1"
+    read -r reply || return 1
+    case "$reply" in [nN]*) return 1 ;; esac
+}
+
 finish() {
     # hyprpm fetches the headers of the running Hyprland
     [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || { echo "run it from Hyprland" >&2; exit 1; }
     left=""
-    # sudo (hyprpm, tailscale) asks once, here: a Ctrl+C at a password prompt
-    # counts as failed attempts, and three lock the account for 10 minutes
-    # (faillock). Skipped steps then never land on a prompt.
-    if ! has_plugin || ! has_tailscale; then
-        sudo -v || { echo "sudo is needed for the plugin and Tailscale" >&2; exit 1; }
-        # Kept fresh while this runs (hyprpm update alone can pass sudo's 5
-        # minutes); never prompts again, just stops once it can't refresh
-        (while sudo -n -v 2>/dev/null; do sleep 60; done) &
-        sudo_keeper=$!
-        trap 'kill "$sudo_keeper" 2>/dev/null' EXIT
-    fi
-    # Ctrl+C stops the step running (its program gets it) and moves on: the
-    # step counts as left and a later --finish offers it again
+    # Each step left asks first, and "n" skips it: skipping with Ctrl+C at a
+    # sudo prompt (hyprpm, tailscale) counts as failed attempts, and three
+    # lock the account for 10 minutes (faillock). sudo can't be asked once
+    # up front: hyprpm drops its timestamp (sudo -k) after each command.
+    # Ctrl+C still stops the step running and moves on; a skipped step counts
+    # as left and a later --finish offers it again.
     trap 'echo' INT
-    echo "Ctrl+C skips a step."
 
     step "Hyprland plugin (scrolloverview, workspace overview)"
     if has_plugin; then
         echo "already installed"
+    elif ! ask "Install it now (asks for sudo)?"; then
+        left="$left plugin"
     elif hyprpm update && hyprpm add "$plugin_url" && hyprpm enable scrolloverview &&
         hyprpm reload && hyprctl reload >/dev/null; then
         :
@@ -91,14 +92,14 @@ finish() {
     step "Tailscale"
     if has_tailscale; then
         echo "already signed in"
-    elif ! sudo tailscale up; then
+    elif ! ask "Sign in now (asks for sudo)?" || ! sudo tailscale up; then
         left="$left tailscale"
     fi
 
     step "git identity and GitHub"
     if has_identity; then
         echo "identity already set"
-    elif ! {
+    elif ! ask "Set the git identity now?" || ! {
         printf 'Name for commits: ' && read -r name && [ -n "$name" ] &&
             printf 'E-mail for commits: ' && read -r email && [ -n "$email" ] &&
             git config --global user.name "$name" && git config --global user.email "$email"
@@ -107,16 +108,18 @@ finish() {
     fi
     if has_github; then
         echo "GitHub already signed in"
-    elif ! { gh auth login && gh auth setup-git; }; then
+    elif ! ask "Sign in to GitHub now?" || ! { gh auth login && gh auth setup-git; }; then
         left="$left github"
     fi
 
     step "ntfy topic (keyring; the shell reads it as NTFY_TOPIC)"
     if has_ntfy; then
         echo "already stored"
-    else
+    elif ask "Store it now?"; then
         echo "Paste the topic (the input is hidden):"
         secret-tool store --label="NTFY Topic" service ntfy key topic || left="$left ntfy"
+    else
+        left="$left ntfy"
     fi
 
     if [ -z "$left" ]; then
