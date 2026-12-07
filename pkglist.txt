@@ -26,6 +26,7 @@ calc
 calibre
 cava
 chromium
+clang
 cliphist
 cloudflared
 cryptsetup
