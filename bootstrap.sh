@@ -191,6 +191,7 @@ sudo system/fonts/install.sh
 sudo system/greetd/install.sh
 sudo install -Dm644 system/logind/lid.conf /etc/systemd/logind.conf.d/lid.conf
 sudo install -Dm644 system/networkmanager/wifi_backend.conf /etc/NetworkManager/conf.d/wifi_backend.conf
+sudo install -Dm644 system/resolved/no-llmnr.conf /etc/systemd/resolved.conf.d/no-llmnr.conf
 # DNS through systemd-resolved: it must be running before resolv.conf points
 # at it, and NetworkManager only hands it the DNS servers after a restart
 if [ "$(readlink /etc/resolv.conf)" != /run/systemd/resolve/stub-resolv.conf ]; then
