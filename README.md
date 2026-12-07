@@ -70,7 +70,7 @@ This machine also serves a few things to my other devices over Tailscale. Their 
 
 | Unit | What | Needs |
 |---|---|---|
-| `calibre-web.service` | Calibre-Web on port 8083 | a venv at `~/.local/share/calibre-web/venv` (`pip install calibreweb`) and its `config/app.db` |
+| `calibre-web.service` | Calibre-Web on 127.0.0.1:8083, published on the tailnet with `sudo tailscale serve --bg --https=8083 http://127.0.0.1:8083` | a venv at `~/.local/share/calibre-web/venv` (`pip install calibreweb`) and its `config/app.db` |
 | `ps5-saves-ftp.service` | FTP (rclone) for the PS5's save backups, into `~/ps5-backups/garlic` | `~/.config/ps5/garlic-ftp.env` with the rclone FTP user and password |
 | `lgtv-devmode-renew.timer` | Weekly renewal of the LG TV's Developer Mode (`local/.local/bin/lgtv-devmode-renew`) | ares-cli (`npm install -g @webos-tools/cli`) with the TV set up as device `lgc1` |
 

@@ -4,7 +4,7 @@ After=network.target
 
 [Service]
 Type=simple
-ExecStart=%h/.local/share/calibre-web/venv/bin/cps -p %h/.local/share/calibre-web/config/app.db
+ExecStart=%h/.local/share/calibre-web/venv/bin/cps -i 127.0.0.1 -p %h/.local/share/calibre-web/config/app.db
 Restart=on-failure
 RestartSec=5
 
