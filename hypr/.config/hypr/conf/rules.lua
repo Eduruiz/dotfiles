@@ -109,3 +109,4 @@ hl.layer_rule({ match = { namespace = "gtk-layer-shell" }, ignore_alpha = 0 })
 -- casquinha: its overlays animate themselves; Hyprland's layer animation on
 -- top makes them look stuck/transparent while opening.
 hl.layer_rule({ match = { namespace = "casquinha-.*" }, no_anim = true })
+hl.layer_rule({ match = { namespace = "skwd-.*" }, no_anim = true }) -- skwd-wall: its own transitions
