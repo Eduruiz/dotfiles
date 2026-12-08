@@ -16,8 +16,10 @@ pragma ComponentBehavior: Bound
 // Qt colors (qt6ct color scheme, used with the Fusion style; KDE apps such as
 // Dolphin through a KDE color scheme put into kdeglobals), hyprtoolkit apps
 // (hyprpolkitagent and other hypr* GUIs), Zathura (an include of its zathurarc),
-// yazi (a flavor its theme.toml picks), Luciole (its colors.toml), folder icons (Tela's, recolored into
-// the icon theme Casquinha-accent, which the Casquinha theme inherits).
+// yazi (a flavor its theme.toml picks), Luciole (its colors.toml), tray icons
+// (Papirus' panel icons, recolored for components/Tray.qml), folder icons
+// (Tela's, recolored into the icon theme Casquinha-accent, which the
+// Casquinha theme inherits).
 //
 // Settings (~/.config/casquinha/settings.json):
 //   theme.mode "auto"|"preset", theme.preset, theme.prefer ("dominant" or a matugen --prefer value),
@@ -62,6 +64,11 @@ Singleton {
     // Luciole reads it live (its "auto" color scheme uses [colors])
     readonly property string lucioleColors: (Quickshell.env("XDG_CONFIG_HOME") || home + "/.config") + "/luciole/colors.toml"
     readonly property string iconAccentScript: Qt.resolvedUrl("../scripts/icon-accent.sh").toString().replace("file://", "")
+    // Tray icons (components/Tray.qml): Papirus' panel icons in the palette
+    readonly property string trayIconsScript: Qt.resolvedUrl("../scripts/tray-icons.sh").toString().replace("file://", "")
+    readonly property string trayIconsDir: (Quickshell.env("XDG_CACHE_HOME") || home + "/.cache") + "/casquinha/tray-icons"
+    // Bumped after each recolor: part of the icon URLs, past Qt's image cache
+    property int trayIconsRev: 0
     // skwd-wall engine (WallpaperService.useSkwd): colors come from the scheme
     // skwd-wall writes on every theme change, whichever of its engines made it
     readonly property string skwdScheme: (Quickshell.env("XDG_CACHE_HOME") || home + "/.cache") + "/skwd-wall-v2/scheme.json"
@@ -300,6 +307,7 @@ Singleton {
             writeLucioleColors();
         else
             removeLucioleColors();
+        writeTrayIcons();
         if (root.applyIcons)
             writeIconAccent();
         else
@@ -780,6 +788,24 @@ Singleton {
     function writeIconAccent(): void {
         const p = root.palette;
         Quickshell.execDetached([root.iconAccentScript, p.accent, p.textReverse]);
+    }
+
+    function writeTrayIcons(): void {
+        const p = root.palette;
+        const c = x => String(x).slice(0, 7);
+        trayIcons.command = [root.trayIconsScript, c(p.text), c(p.accent), c(p.warning), c(p.success), c(p.error)];
+        trayIcons.running = false;
+        trayIcons.running = true;
+    }
+
+    Process {
+        id: trayIcons
+        onExited: code => {
+            if (code === 0)
+                root.trayIconsRev++;
+            else
+                console.warn("[Theme] tray-icons.sh failed:", code);
+        }
     }
 
     function removeIconAccent(): void {
