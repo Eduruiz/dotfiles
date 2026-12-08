@@ -12,7 +12,7 @@ My Arch Linux setup: Hyprland with **casquinha**, my own [Quickshell](https://qu
 | `quickshell` | casquinha and its greeter |
 | `kitty`, `zsh`, `p10k`, `tmux`, `nvim` | Terminal, shell (oh-my-zsh + powerlevel10k prompt), multiplexer, editor |
 | `gtk`, `qt6ct`, `icons`, `fontconfig` | Toolkit settings, the Casquinha icon theme (over Tela), font defaults |
-| `zathura`, `yazi` | PDF viewer, terminal file manager (Thunar is the graphical one) |
+| `zathura`, `yazi` | PDF viewer, terminal file manager (Luciole is the graphical one) |
 | `mise` | Global dev tool versions (node, hugo...); projects pin their own |
 | `fcitx5`, `git`, `ctags`, `profile`, `local`, `scripts`, `systemd` | Input method, git settings and ignores, login env, personal scripts, user units |
 | `system/` | Not stowed: pacman hook, UI font, greeter, logind, NetworkManager, resolved (LLMNR off), installed by `bootstrap.sh` |

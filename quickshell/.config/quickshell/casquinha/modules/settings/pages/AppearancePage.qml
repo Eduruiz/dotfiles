@@ -213,6 +213,11 @@ ColumnLayout {
                     description: "Terminal file manager: tabs, borders, the hovered row"
                 },
                 {
+                    key: "theme.applyLuciole",
+                    title: "Luciole",
+                    description: "File manager and its file dialogs"
+                },
+                {
                     key: "theme.applyIcons",
                     title: "Folder icons",
                     description: "Tela's folders and drives in the accent"

@@ -34,3 +34,8 @@ yazi/.config/yazi/flavors/
 
 # Written by casquinha (ThemeService)
 kitty/.config/kitty/current-theme.conf
+
+# Written by casquinha (colors.toml) and by Luciole's Settings (settings.toml)
+# when stow folds ~/.config/luciole
+luciole/.config/luciole/colors.toml
+luciole/.config/luciole/settings.toml

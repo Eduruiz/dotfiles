@@ -3,7 +3,7 @@
 local terminal = "kitty"
 local browser = "gtk-launch com.google.Chrome"
 local taskManager = "gnome-system-monitor"
-local fileManager = "thunar"
+local fileManager = "luciole"
 local terminalFileManager = terminal .. " yazi"
 
 local function shell(name)

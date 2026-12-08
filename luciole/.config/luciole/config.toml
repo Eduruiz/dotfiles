@@ -1,0 +1,10 @@
+# Luciole preferences (base file; Luciole never writes it). Changes made in
+# its Settings go to settings.toml and override these.
+# Reference: https://docs.noctalia.dev/luciole/ (configuration)
+schema_version = 1
+
+[browser]
+# Typing filters the current folder (no subfolders) instead of searching
+typing_mode = "filter"
+# Each folder keeps its own view and sort
+remember_folder_views = true

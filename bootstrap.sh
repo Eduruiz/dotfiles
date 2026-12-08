@@ -22,7 +22,7 @@ cd "$dotfiles"
 # Config packages linked into ~. systemd goes file by file (--no-folding):
 # `systemctl --user enable` writes into ~/.config/systemd/user, which must
 # not end up a link into the repo.
-stow_packages="ctags fcitx5 fontconfig git gtk hypr icons kitty local mise nvim p10k profile qt6ct quickshell scripts tmux yazi zathura zsh"
+stow_packages="ctags fcitx5 fontconfig git gtk hypr icons kitty local luciole mise nvim p10k profile qt6ct quickshell scripts tmux yazi zathura zsh"
 stow_unfolded="systemd"
 
 system_services="NetworkManager bluetooth systemd-resolved systemd-timesyncd tailscaled paccache.timer greetd"
@@ -259,10 +259,8 @@ run_bus sh -c '
     $t use-system-font false
     $t custom-font "Google Sans Flex 12"
     $t style-scheme casquinha
-    # Thunar: each folder keeps its own view (icons, list...)
-    xfconf-query -c thunar -p /misc-directory-specific-settings -n -t bool -s true
 '
-xdg-mime default thunar.desktop inode/directory
+xdg-mime default dev.noctalia.luciole.desktop inode/directory
 xdg-mime default org.pwmt.zathura.desktop application/pdf
 xdg-mime default feh.desktop image/png image/jpeg image/gif image/webp
 xdg-mime default mpv.desktop video/mp4 video/x-matroska video/webm

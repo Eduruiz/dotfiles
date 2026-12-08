@@ -135,6 +135,7 @@ llvm
 logrotate
 lshw
 lsof
+luciole
 lvm2
 lynx
 m4
@@ -236,8 +237,6 @@ texinfo
 the_silver_searcher
 thefuck
 throttled
-thunar
-thunar-archive-plugin
 tmux
 traceroute
 transmission-cli
@@ -246,7 +245,6 @@ tree-sitter-cli
 ttf-jetbrains-mono-nerd
 ttf-liberation
 ttf-material-symbols-variable
-tumbler
 unicode-emoji
 unrar
 unzip
@@ -266,7 +264,6 @@ wireplumber
 wl-clipboard
 wol
 wpa_supplicant
-xarchiver
 xdg-desktop-portal-hyprland
 xfsprogs
 xorg-mkfontscale
