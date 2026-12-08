@@ -60,6 +60,11 @@ Singleton {
     // yazi's theme.toml (dotfiles) picks this flavor
     readonly property string yaziFlavor: home + "/.config/yazi/flavors/casquinha.yazi/flavor.toml"
     readonly property string iconAccentScript: Qt.resolvedUrl("../scripts/icon-accent.sh").toString().replace("file://", "")
+    // skwd-wall engine (WallpaperService.useSkwd): colors come from the scheme
+    // skwd-wall writes on every theme change, whichever of its engines made it
+    readonly property string skwdScheme: (Quickshell.env("XDG_CACHE_HOME") || home + "/.cache") + "/skwd-wall-v2/scheme.json"
+    readonly property string skwdThemeScript: Qt.resolvedUrl("../scripts/skwd-theme.sh").toString().replace("file://", "")
+    readonly property bool fromSkwd: WallpaperService.useSkwd && mode === "auto"
 
     readonly property string mode: Settings.get("theme.mode", "auto")
     readonly property string preset: Settings.get("theme.preset", "tokyonight")
@@ -96,9 +101,31 @@ Singleton {
     // ------------------------------------------------------------ public API
 
     function setWallpaper(path: string): void {
+        // A video from outside the picker's folder (skwd-wall) may have no
+        // poster yet: made first, so every view that shows the still (lock
+        // screen, login screen) finds it
+        if (WallpaperService.isVideo(path)) {
+            posterFirst.target = path;
+            posterFirst.command = [WallpaperService.posterScript, path];
+            posterFirst.running = true;
+            return;
+        }
+        useWallpaper(path);
+    }
+
+    function useWallpaper(path: string): void {
         Settings.set("wallpaper.path", path);
-        if (root.mode === "auto")
+        // From skwd-wall the colors come with its theme_done event (its
+        // scheme isn't written yet when the wallpaper is)
+        if (root.mode === "auto" && !root.fromSkwd)
             runMatugen(path);
+    }
+
+    Process {
+        id: posterFirst
+        property string target: ""
+        // Without a poster the video still plays; only its still is missing
+        onExited: root.useWallpaper(target)
     }
 
     function useWallpaperColors(): void {
@@ -122,6 +149,11 @@ Singleton {
     // ------------------------------------------------------------ sources
 
     function runMatugen(path: string): void {
+        if (root.fromSkwd) {
+            matugen.command = ["sh", root.skwdThemeScript, root.skwdScheme, root.matugenConfig, "-m", "dark"];
+            matugen.running = true;
+            return;
+        }
         if (!path)
             return;
         const pick = root.prefer === "dominant" ? ["--source-color-index", "0"] : ["--prefer", root.prefer];
@@ -130,6 +162,52 @@ Singleton {
         matugen.command = WallpaperService.isVideo(path) ? ["sh", "-c", 'p=$("$1" "$2") && shift 2 && exec matugen image "$p" "$@"', "sh", WallpaperService.posterScript, path].concat(args) : ["matugen", "image", path].concat(args);
         matugen.running = true;
     }
+
+    // skwd-wall rewrites its scheme on every theme change. Only one made for
+    // the applied wallpaper counts: its theme bar also themes the wallpaper
+    // selected in its picker, applied or not. A video's theme comes from a
+    // frame skwd-wall saves under video-thumbs (a hashed name), so for a
+    // video any of those counts.
+    property string skwdApplied: wallpaper
+    function skwdEvent(line: string): void {
+        let e;
+        try {
+            e = JSON.parse(line);
+        } catch (err) {
+            return;
+        }
+        if (e.event === "skwd.wall.applied") {
+            skwdApplied = e.data?.path ?? "";
+        } else if (e.event === "skwd.wall.theme_done" && e.data?.ok) {
+            const src = e.data.source ?? "";
+            if (src === skwdApplied || (WallpaperService.isVideo(skwdApplied) && src.includes("/skwd-wall-v2/video-thumbs/")))
+                skwdDebounce.restart();
+        }
+    }
+    Process {
+        id: skwdWatch
+        running: root.fromSkwd
+        command: ["skwd-helm", "watch"]
+        stdout: SplitParser {
+            onRead: line => root.skwdEvent(line)
+        }
+        // skwd-walld restarted (or not up yet): listen again
+        onExited: if (root.fromSkwd)
+            skwdRewatch.restart()
+    }
+    Timer {
+        id: skwdRewatch
+        interval: 3000
+        onTriggered: skwdWatch.running = root.fromSkwd
+    }
+    Timer {
+        id: skwdDebounce
+        interval: 300
+        onTriggered: root.runMatugen(root.wallpaper)
+    }
+    // Switching engines: the colors follow the new source
+    onFromSkwdChanged: if (_started && mode === "auto")
+        runMatugen(wallpaper)
 
     Process {
         id: matugen

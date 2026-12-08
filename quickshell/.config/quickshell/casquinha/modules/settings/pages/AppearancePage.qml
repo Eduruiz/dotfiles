@@ -78,7 +78,7 @@ ColumnLayout {
 
         SettingsRow {
             title: "Source"
-            description: ThemeService.mode === "auto" ? "Material colors picked from the wallpaper" : "A ready-made theme; the wallpaper stays as it is"
+            description: ThemeService.mode !== "auto" ? "A ready-made theme; the wallpaper stays as it is" : ThemeService.fromSkwd ? "skwd-wall's theme: pick its engine and scheme in its theme bar" : "Material colors picked from the wallpaper"
             SegmentedControl {
                 width: 300
                 options: [
