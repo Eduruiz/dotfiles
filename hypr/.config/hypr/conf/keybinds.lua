@@ -33,6 +33,7 @@ hl.bind("SUPER + Comma", shell("quicksettings"), { description = "Shell: Quick s
 hl.bind("SUPER + C", shell("settings"), { description = "Shell: Settings" })
 hl.bind("SUPER + M", shell("media"), { description = "Shell: Media player" })
 hl.bind("SUPER + U", shell("updates"), { description = "Shell: Updates" })
+hl.bind("SUPER + D", shell("weather"), { description = "Shell: Weather forecast" })
 hl.bind("CTRL + ALT + Delete", shell("session"), { description = "Shell: Session menu" })
 hl.bind("SUPER + SHIFT + E", shell("session"))
 -- `qs kill` returns before the old instance exits and `-n` refuses to start

@@ -307,6 +307,14 @@ ShellRoot {
         onPressed: UpdateService.togglePopup(Hyprland.focusedMonitor?.name ?? "")
     }
 
+    // Super+D: hl.dsp.global("casquinha:weather") / qs -c casquinha ipc call weather toggle
+    GlobalShortcut {
+        appid: "casquinha"
+        name: "weather"
+        description: "Toggle weather forecast"
+        onPressed: WeatherService.togglePopup(Hyprland.focusedMonitor?.name ?? "")
+    }
+
     // Super+.: hl.dsp.global("casquinha:emoji") — launcher in emoji mode
     GlobalShortcut {
         appid: "casquinha"
