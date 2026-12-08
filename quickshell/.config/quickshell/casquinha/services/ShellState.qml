@@ -59,6 +59,20 @@ Singleton {
             launcherMode = "";
     }
 
+    // Keybinds panel (Super+/): the described Hyprland binds
+    property bool keybindsOpen: false
+    property string keybindsScreen: ""
+
+    function toggleKeybinds() {
+        if (!keybindsOpen)
+            keybindsScreen = focusedScreen();
+        keybindsOpen = !keybindsOpen;
+        if (keybindsOpen) {
+            launcherMode = "";
+            clipboardOpen = false;
+        }
+    }
+
     // Monitor where the quick settings popup is open ("" = closed).
     property string quickSettingsScreen: ""
 

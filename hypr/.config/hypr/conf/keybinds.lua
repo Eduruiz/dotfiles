@@ -1,5 +1,27 @@
 -- Keybinds.
 
+-- Binds with a description are listed by casquinha (keybinds panel, "?" in
+-- the launcher), which runs one by its description:
+--   hyprctl eval 'casquinha_run_bind("Shell: Weather forecast")'
+local describedActions = {}
+local bind = hl.bind
+local function describedBind(keys, action, opts)
+    if opts and opts.description then
+        describedActions[opts.description] = action
+    end
+    return bind(keys, action, opts)
+end
+function casquinha_run_bind(description)
+    local action = describedActions[description]
+    if type(action) == "function" then
+        action()
+    elseif action then
+        hl.dispatch(action)
+    end
+end
+-- This file's hl.bind records the described ones first
+local hl = setmetatable({ bind = describedBind }, { __index = hl })
+
 local terminal = "kitty"
 local browser = "gtk-launch com.google.Chrome"
 local taskManager = "gnome-system-monitor"
@@ -34,6 +56,7 @@ hl.bind("SUPER + C", shell("settings"), { description = "Shell: Settings" })
 hl.bind("SUPER + M", shell("media"), { description = "Shell: Media player" })
 hl.bind("SUPER + U", shell("updates"), { description = "Shell: Updates" })
 hl.bind("SUPER + D", shell("weather"), { description = "Shell: Weather forecast" })
+hl.bind("SUPER + Slash", shell("keybinds"), { description = "Shell: Keybinds" })
 hl.bind("CTRL + ALT + Delete", shell("session"), { description = "Shell: Session menu" })
 hl.bind("SUPER + SHIFT + E", shell("session"))
 -- `qs kill` returns before the old instance exits and `-n` refuses to start
@@ -112,7 +135,7 @@ hl.bind("SUPER + code:86", function() zoom(0.3) end, { repeating = true }) -- ke
 hl.bind("SUPER + code:82", function() zoom(-0.3) end, { repeating = true }) -- keypad -
 
 -- Trackpad on/off
-hl.bind("SUPER + F1", hl.dsp.exec_cmd("~/scripts/toggle-trackpad.sh"))
+hl.bind("SUPER + F1", hl.dsp.exec_cmd("~/scripts/toggle-trackpad.sh"), { description = "Utilities: Toggle trackpad" })
 
 ------------------------------------------------------------------ Media / hardware keys
 
@@ -165,15 +188,14 @@ hl.bind("SUPER + E", function()
         hl.dispatch(hl.dsp.layout("togglesplit"))
     end
 end, { description = "Window: Toggle split" })
-hl.bind("SUPER + Semicolon", hl.dsp.layout("splitratio -0.1"), { repeating = true })
-hl.bind("SUPER + Apostrophe", hl.dsp.layout("splitratio +0.1"), { repeating = true })
+hl.bind("SUPER + Semicolon", hl.dsp.layout("splitratio -0.1"), { repeating = true, description = "Window: Shrink split" })
+hl.bind("SUPER + Apostrophe", hl.dsp.layout("splitratio +0.1"), { repeating = true, description = "Window: Grow split" })
 -- dwindle <-> scrolling for the current workspace
 hl.bind("SUPER + backslash", function()
     local ws = hl.get_active_workspace()
     if not ws then return end
     hl.workspace_rule({ workspace = ws.name, layout = ws.tiled_layout == "scrolling" and "dwindle" or "scrolling" })
 end, { description = "Window: Toggle dwindle/scrolling" })
-hl.bind("CTRL + SUPER + Backslash", hl.dsp.window.resize({ x = 640, y = 480, "exact" }))
 
 -- State
 hl.bind("SUPER + ALT + Space", hl.dsp.window.float({ action = "toggle" }), { description = "Window: Float/Tile" })
@@ -205,8 +227,8 @@ hl.bind("CTRL + SUPER + Left", hl.dsp.focus({ workspace = "r-1" }), { descriptio
 hl.bind("CTRL + SUPER + Right", hl.dsp.focus({ workspace = "r+1" }), { description = "Workspace: Focus right" })
 hl.bind("CTRL + SUPER + ALT + Left", hl.dsp.focus({ workspace = "m-1" }))
 hl.bind("CTRL + SUPER + ALT + Right", hl.dsp.focus({ workspace = "m+1" }))
-hl.bind("SUPER + Page_Down", hl.dsp.focus({ workspace = "r+1" }))
-hl.bind("SUPER + Page_Up", hl.dsp.focus({ workspace = "r-1" }))
+hl.bind("SUPER + Page_Down", hl.dsp.focus({ workspace = "r+1" }), { description = "Workspace: Next" })
+hl.bind("SUPER + Page_Up", hl.dsp.focus({ workspace = "r-1" }), { description = "Workspace: Previous" })
 hl.bind("CTRL + SUPER + BracketLeft", hl.dsp.focus({ workspace = "-1" }))
 hl.bind("CTRL + SUPER + BracketRight", hl.dsp.focus({ workspace = "+1" }))
 hl.bind("CTRL + SUPER + Up", hl.dsp.focus({ workspace = "r-5" }))
@@ -228,10 +250,12 @@ end, { description = "Workspace: Move to other monitor" })
 
 -- Special workspaces
 hl.bind("SUPER + Minus", hl.dsp.workspace.toggle_special("scratch"), { description = "Workspace: Scratchpad" })
-hl.bind("SUPER + SHIFT + Minus", hl.dsp.window.move({ workspace = "special:scratch", follow = false }))
+hl.bind("SUPER + SHIFT + Minus", hl.dsp.window.move({ workspace = "special:scratch", follow = false }),
+    { description = "Window: Send to scratchpad" })
 hl.bind("SUPER + mouse:275", hl.dsp.workspace.toggle_special("special"))
-hl.bind("CTRL + SUPER + S", hl.dsp.workspace.toggle_special("special"))
-hl.bind("SUPER + ALT + S", hl.dsp.window.move({ workspace = "special:special", follow = false }))
+hl.bind("CTRL + SUPER + S", hl.dsp.workspace.toggle_special("special"), { description = "Workspace: Special" })
+hl.bind("SUPER + ALT + S", hl.dsp.window.move({ workspace = "special:special", follow = false }),
+    { description = "Window: Send to special" })
 hl.bind("SUPER + S", scratchApp("songs", "gtk-launch chrome-ljkbjndfbphodmclfdpfpjddhpapgolj-Default"),
     { description = "Workspace: Music" })
 hl.bind("SUPER + O", scratchApp("telegram", "Telegram"), { description = "Workspace: Telegram" })
@@ -262,5 +286,5 @@ hl.define_submap("virtual-machine", function()
             hl.dispatch(hl.dsp.exec_cmd("notify-send 'Entered Virtual Machine submap' 'Keybinds disabled. Hit Super+Alt+F1 to escape' -a 'Hyprland'"))
             hl.dispatch(hl.dsp.submap("virtual-machine"))
         end
-    end, { submap_universal = true })
+    end, { submap_universal = true, description = "Utilities: Virtual machine mode (binds off)" })
 end)

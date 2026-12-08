@@ -26,8 +26,8 @@ Scope {
             property string searchText: ""
             readonly property int maxResults: 8
             // Modes by prefix: "." emoji, ";" clipboard, "=" calculator, "!" run
-            // a command, else apps.
-            readonly property string mode: searchText.startsWith(".") ? "emoji" : searchText.startsWith(";") ? "clipboard" : searchText.startsWith("=") ? "calc" : searchText.startsWith("!") ? "run" : "apps"
+            // a command, "?" keybinds (runs one), else apps.
+            readonly property string mode: searchText.startsWith(".") ? "emoji" : searchText.startsWith(";") ? "clipboard" : searchText.startsWith("=") ? "calc" : searchText.startsWith("!") ? "run" : searchText.startsWith("?") ? "keybinds" : "apps"
             readonly property string term: mode === "apps" ? searchText : searchText.slice(1)
             // Every mode yields items { kind, title, subtitle, src, glyph, material, payload }.
             readonly property var results: {
@@ -51,6 +51,14 @@ Scope {
                                 payload: e
                             }));
                 }
+                if (mode === "keybinds")
+                    return KeybindService.search(term).filter(b => b.runnable).slice(0, 30).map(b => ({
+                                kind: "bind",
+                                title: b.label,
+                                subtitle: `${b.group} · ${b.keys.join(" + ")}`,
+                                material: "keyboard",
+                                payload: b
+                            }));
                 if (mode === "run")
                     return term.trim() !== "" ? [
                         {
@@ -82,8 +90,12 @@ Scope {
             readonly property bool showingFrequent: searchText.trim() === ""
 
             // The clipboard history is read on demand: load it when entering ";".
-            onModeChanged: if (mode === "clipboard")
-                ClipboardService.refresh()
+            onModeChanged: {
+                if (mode === "clipboard")
+                    ClipboardService.refresh();
+                else if (mode === "keybinds")
+                    KeybindService.refresh();
+            }
 
             // ---- calculator (qalc, from libqalculate) ----
             property string calcResult: ""
@@ -155,6 +167,8 @@ Scope {
                     ClipboardService.copy(item.payload);
                 else if (item.kind === "calc")
                     Quickshell.execDetached(["wl-copy", "--", item.payload]);
+                else if (item.kind === "bind")
+                    KeybindService.run(item.payload);
                 close();
             }
 
@@ -305,7 +319,7 @@ Scope {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: search.text === ""
-                                    text: I18n.tr("Search apps…   . emoji   ; clipboard   = calculate   ! run")
+                                    text: I18n.tr("Search apps…   . emoji   ; clipboard   = calculate   ! run   ? keybinds")
                                     color: Theme.textMuted
                                     font: search.font
                                 }
@@ -390,7 +404,7 @@ Scope {
                         Layout.leftMargin: 14
                         Layout.topMargin: 4
                         visible: win.results.length > 0
-                        text: win.mode === "emoji" ? "EMOJI" : win.mode === "clipboard" ? "CLIPBOARD" : win.mode === "calc" ? "CALCULATOR" : win.mode === "run" ? "RUN" : win.showingFrequent ? "FREQUENT" : "RESULTS"
+                        text: win.mode === "emoji" ? "EMOJI" : win.mode === "clipboard" ? "CLIPBOARD" : win.mode === "calc" ? "CALCULATOR" : win.mode === "run" ? "RUN" : win.mode === "keybinds" ? "KEYBINDS" : win.showingFrequent ? "FREQUENT" : "RESULTS"
                         color: Theme.textMuted
                         font.family: Theme.fontText
                         font.pixelSize: Theme.fontSize - 5

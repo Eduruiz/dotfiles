@@ -16,6 +16,7 @@ import qs.modules.launcher
 import qs.modules.notifications
 import qs.modules.osd
 import qs.modules.clipboard
+import qs.modules.keybinds
 import qs.modules.session
 import qs.modules.screenshot
 import qs.modules.settings
@@ -63,6 +64,7 @@ ShellRoot {
             NotificationOverlay {}
             OsdOverlay {}
             ClipboardPanel {}
+            KeybindsPanel {}
             SessionMenu {}
             ScreenshotManager {
                 id: screenshot
@@ -305,6 +307,20 @@ ShellRoot {
         name: "updates"
         description: "Toggle updates panel"
         onPressed: UpdateService.togglePopup(Hyprland.focusedMonitor?.name ?? "")
+    }
+
+    // Super+/: hl.dsp.global("casquinha:keybinds") / qs -c casquinha ipc call keybinds toggle
+    GlobalShortcut {
+        appid: "casquinha"
+        name: "keybinds"
+        description: "Toggle keybinds panel"
+        onPressed: ShellState.toggleKeybinds()
+    }
+    IpcHandler {
+        target: "keybinds"
+        function toggle(): void {
+            ShellState.toggleKeybinds();
+        }
     }
 
     // Super+D: hl.dsp.global("casquinha:weather") / qs -c casquinha ipc call weather toggle
