@@ -29,7 +29,11 @@ ShellRoot {
     // The wallpaper comes up first; everything else loads in the background
     // right after (about 2 s at login), so the screen goes black → wallpaper
     // → bar instead of staying black until the whole shell is ready.
-    Background {}
+    // Off while skwd-wall draws the wallpaper (WallpaperService.engine).
+    LazyLoader {
+        active: !WallpaperService.useSkwd
+        Background {}
+    }
 
     LazyLoader {
         id: rest

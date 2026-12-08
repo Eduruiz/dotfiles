@@ -20,6 +20,77 @@ Singleton {
     readonly property string folder: Settings.get("wallpaper.folder", "") || Quickshell.env("HOME") + "/Wallpapers"
     readonly property string fill: Settings.get("wallpaper.fill", "cover")
 
+    // Engine (wallpaper.engine): "casquinha" draws it (modules/background),
+    // "skwd" hands it to skwd-wall (skwd-walld draws it, with its own
+    // transitions). skwd-wall gives the path back through a post-processing
+    // command (`qs -c casquinha ipc call theme wallpaper %path%` in its
+    // config), so ThemeService.wallpaper, the colors, the lock screen and the
+    // login screen follow it either way.
+    readonly property string engine: Settings.get("wallpaper.engine", "casquinha")
+    // null until checked; false (not installed) falls back to casquinha
+    property var skwdInstalled: null
+    readonly property bool useSkwd: engine === "skwd" && skwdInstalled !== false
+    // An engine switch is running (start/stop skwd-walld)
+    property bool switching: false
+
+    // A wallpaper picked in the shell
+    function pick(path: string): void {
+        if (useSkwd)
+            Quickshell.execDetached(["skwd-helm", "apply", path]);
+        else
+            ThemeService.setWallpaper(path);
+    }
+
+    function openSkwd(): void {
+        Quickshell.execDetached(["skwd-wall-v2"]);
+    }
+
+    // To skwd: skwd-walld comes up and shows the current wallpaper before
+    // casquinha's background goes. Back: casquinha's comes up first, then
+    // skwd-walld stops. Either way there is no moment without a wallpaper.
+    function setEngine(key: string): void {
+        if (switching || key === engine)
+            return;
+        switching = true;
+        if (key === "skwd") {
+            toSkwd.running = true;
+        } else {
+            Settings.set("wallpaper.engine", "casquinha");
+            stopSkwd.restart();
+        }
+    }
+
+    Process {
+        id: toSkwd
+        // The daemon takes a moment to answer after it starts
+        command: ["sh", "-c", 'systemctl --user enable --now skwd-walld.service || exit 1
+for i in $(seq 20); do skwd-helm apply "$1" >/dev/null 2>&1 && exit 0; sleep 0.5; done
+exit 1', "sh", ThemeService.wallpaper]
+        onExited: code => {
+            if (code === 0)
+                Settings.set("wallpaper.engine", "skwd");
+            else
+                Quickshell.execDetached(["notify-send", "-a", "Wallpaper", "skwd-wall didn't start", "Kept casquinha's wallpaper. See: journalctl --user -u skwd-walld"]);
+            root.switching = false;
+        }
+    }
+
+    // Gives casquinha's background time to load its image
+    Timer {
+        id: stopSkwd
+        interval: 1500
+        onTriggered: {
+            Quickshell.execDetached(["systemctl", "--user", "disable", "--now", "skwd-walld.service"]);
+            root.switching = false;
+        }
+    }
+
+    Process {
+        running: true
+        command: ["sh", "-c", "command -v skwd-helm >/dev/null"]
+        onExited: code => root.skwdInstalled = code === 0
+    }
+
     // Absolute paths, sorted by name (videos too)
     property var images: []
 

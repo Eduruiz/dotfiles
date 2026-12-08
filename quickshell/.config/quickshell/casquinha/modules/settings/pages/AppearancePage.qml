@@ -20,12 +20,46 @@ ColumnLayout {
         title: "Wallpaper"
         note: WallpaperService.folder.replace(Quickshell.env("HOME"), "~")
 
+        // Only with skwd-wall installed
+        SettingsRow {
+            visible: WallpaperService.skwdInstalled === true
+            title: "Engine"
+            description: WallpaperService.switching ? "Switching…" : WallpaperService.useSkwd ? "skwd-wall draws it, with its transitions" : "Casquinha draws it"
+            SegmentedControl {
+                width: 300
+                enabled: !WallpaperService.switching
+                options: [
+                    {
+                        label: "Casquinha"
+                    },
+                    {
+                        label: "skwd-wall"
+                    }
+                ]
+                currentIndex: WallpaperService.useSkwd ? 1 : 0
+                onSelected: i => WallpaperService.setEngine(i === 1 ? "skwd" : "casquinha")
+            }
+        }
+
         WallpaperGrid {
             selected: ThemeService.wallpaper
-            onPicked: path => ThemeService.setWallpaper(path)
+            onPicked: path => WallpaperService.pick(path)
         }
 
         SettingsRow {
+            visible: WallpaperService.useSkwd
+            title: "skwd-wall"
+            description: "Fit, transitions, online sources and schedules (Super+Shift+W)"
+            ActionButton {
+                icon: "wallpaper"
+                text: "Open"
+                baseColor: Theme.surfaceHigh
+                onClicked: WallpaperService.openSkwd()
+            }
+        }
+
+        SettingsRow {
+            visible: !WallpaperService.useSkwd
             title: "Fit"
             description: "How the image fills the screen (desktop and login screen)"
             SegmentedControl {
