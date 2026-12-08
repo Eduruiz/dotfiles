@@ -19,6 +19,22 @@ import qs.components
 Scope {
     id: root
 
+    // Keeps each screen's wallpaper decoded in Qt's image cache, so the lock
+    // screen has it the moment it opens (no black frame while it loads)
+    Variants {
+        model: Quickshell.screens
+        Image {
+            required property var modelData
+            visible: false
+            source: ThemeService.wallpaper ? "file://" + WallpaperService.still(ThemeService.wallpaper) : ""
+            asynchronous: true
+            cache: true
+            // Same fill as WallpaperView: part of the cache key
+            fillMode: WallpaperService.fillMode(WallpaperService.fill)
+            sourceSize: WallpaperService.fill === "center" ? undefined : Qt.size(modelData.width, modelData.height)
+        }
+    }
+
     WlSessionLock {
         locked: LockService.locked
 
@@ -33,6 +49,7 @@ Scope {
             WallpaperView {
                 anchors.fill: parent
                 path: ThemeService.wallpaper
+                cached: true
             }
 
             Loader {

@@ -20,6 +20,8 @@ Item {
     property bool playing: true
     // A resume seeks to the shared clock (set while the view is hidden)
     property bool catchUp: true
+    // Use Qt's image cache (the lock screen: a preloaded copy shows at once)
+    property bool cached: false
     // The still (image or poster) is loaded: safe to show
     readonly property bool ready: still.status === Image.Ready
     readonly property bool video: WallpaperService.isVideo(path)
@@ -27,10 +29,11 @@ Item {
     Image {
         id: still
         anchors.fill: parent
-        source: root.path ? "file://" + WallpaperService.still(root.path) : ""
+        // Waits for a size: a load at 0x0 would decode the full image first
+        source: root.path && root.width > 0 && root.height > 0 ? "file://" + WallpaperService.still(root.path) : ""
         fillMode: WallpaperService.fillMode(WallpaperService.fill)
         asynchronous: true
-        cache: false
+        cache: root.cached
         // Keeps the picture while a fit change reloads it
         retainWhileLoading: true
         // "center" shows the image at its own size
