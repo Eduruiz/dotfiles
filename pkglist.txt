@@ -257,6 +257,7 @@ v4l2loopback-dkms
 vdirsyncer
 vim
 vlc
+vulkan-intel
 w3m
 waydroid
 wayvnc
