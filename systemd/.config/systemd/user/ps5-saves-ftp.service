@@ -1,12 +1,15 @@
 [Unit]
 Description=FTP for the PS5's save backups (Garlic SaveMgr uploads here)
 After=network-online.target
+# Keeps retrying until the Wi-Fi address exists (the bind fails before)
+StartLimitIntervalSec=0
 
 [Service]
-# user and password in RCLONE_USER / RCLONE_PASS
+# RCLONE_USER / RCLONE_PASS, and PS5_FTP_ADDR (the LAN IP:port to listen on)
 EnvironmentFile=%h/.config/ps5/garlic-ftp.env
-ExecStart=/usr/bin/rclone serve ftp %h/ps5-backups/garlic --addr :2122 --passive-port 30000-30009
+ExecStart=/usr/bin/rclone serve ftp %h/ps5-backups/garlic --addr ${PS5_FTP_ADDR} --passive-port 30000-30009
 Restart=on-failure
+RestartSec=10
 
 [Install]
 WantedBy=default.target
