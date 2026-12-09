@@ -718,6 +718,12 @@ Item {
             id: rowHover
         }
 
+        // Room for both versions between the name column and the age badge;
+        // long ones (git builds) are cut in the middle, and the shorter side
+        // gives its spare room to the other
+        readonly property real versionsRoom: row.width - 10 - row.width * 0.44 - 6 * 3 - arrowText.implicitWidth - (ageBadge.visible ? ageBadge.width + 8 : 0) - 8
+        readonly property real fromWidth: fromText.implicitWidth + toText.implicitWidth <= versionsRoom ? fromText.implicitWidth : toText.implicitWidth < versionsRoom / 2 ? versionsRoom - toText.implicitWidth : Math.min(fromText.implicitWidth, versionsRoom / 2)
+
         Row {
             anchors.verticalCenter: parent.verticalCenter
             anchors.left: parent.left
@@ -749,7 +755,10 @@ Item {
                 }
             }
             Text {
+                id: fromText
                 visible: row.kind !== "shell"
+                width: Math.max(0, row.fromWidth)
+                elide: Text.ElideMiddle
                 anchors.verticalCenter: parent.verticalCenter
                 text: row.item.from ?? ""
                 color: Theme.textMuted
@@ -757,6 +766,7 @@ Item {
                 font.pixelSize: Theme.fontSize - 4
             }
             Text {
+                id: arrowText
                 visible: row.kind !== "shell"
                 anchors.verticalCenter: parent.verticalCenter
                 text: "→"
@@ -765,6 +775,9 @@ Item {
                 font.pixelSize: Theme.fontSize - 3
             }
             Text {
+                id: toText
+                width: Math.max(0, Math.min(implicitWidth, row.versionsRoom - (fromText.visible ? fromText.width : 0)))
+                elide: Text.ElideMiddle
                 anchors.verticalCenter: parent.verticalCenter
                 text: row.kind === "shell" ? `${row.item.behind} commit${row.item.behind === 1 ? "" : "s"} behind` : (row.item.to ?? "")
                 color: row.kind === "pacman" ? row.toColor : Theme.textMuted
@@ -775,6 +788,7 @@ Item {
         }
 
         Rectangle {
+            id: ageBadge
             visible: row.ageDays >= 0
             anchors.right: parent.right
             anchors.rightMargin: 8
