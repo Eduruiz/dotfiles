@@ -46,6 +46,10 @@ Row {
     function papirusFor(it, themeName: string): string {
         if (it.id === "TelegramDesktop")
             return "telegram-panel";
+        // Sunshine: state from the tooltip (a pairing request keeps the
+        // plain "Sunshine" one, so its lock can't be told apart)
+        if (it.id === "Sunshine")
+            return it.tooltipTitle.startsWith("Streaming started") ? "sunshine-playing-panel" : it.tooltipTitle.startsWith("Streaming paused") ? "sunshine-pausing-panel" : "sunshine-panel";
         // Fcitx on a plain keyboard layout (other input methods keep theirs)
         if (it.id === "Fcitx" && themeName.startsWith("input-keyboard"))
             return "fcitx-kbd-panel";
