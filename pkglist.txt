@@ -168,6 +168,7 @@ ntfsprogs
 ntp
 obs-studio
 obsidian
+openai-codex
 openssh
 pacman
 pacman-contrib
