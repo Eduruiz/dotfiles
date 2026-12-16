@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Updates the sideloaded Nuvio app on the LG TV to the latest GitHub release
+# (NuvioMedia/NuvioTVSmart). The app itself only notifies about new versions,
+# it cannot install them.
+#
+#   nuvio-tv-update          install the latest release if the TV is behind
+#   nuvio-tv-update --check  only show installed vs latest version
+#
+# Needs gh (authenticated) and ares-cli with the TV paired as device "lgc1".
+# The TV must be on.
+set -euo pipefail
+
+DEVICE="${LGTV_DEVICE:-lgc1}"
+REPO="NuvioMedia/NuvioTVSmart"
+APP_ID="space.nuvio.webos"
+APPINFO="/media/developer/apps/usr/palm/applications/$APP_ID/appinfo.json"
+
+# ares-cli is a global npm package of the mise-managed node, which is not on
+# PATH in non-interactive shells.
+PATH="$PATH:$HOME/.local/share/mise/shims"
+command -v ares-install >/dev/null || { echo "ares-cli not found" >&2; exit 1; }
+
+installed_version() {
+    ares-novacom -d "$DEVICE" --run "cat $APPINFO" 2>/dev/null \
+        | sed -nE 's/.*"version": *"([^"]+)".*/\1/p'
+}
+
+installed=$(installed_version)
+if [[ -z "$installed" ]]; then
+    echo "could not read Nuvio version from $DEVICE (TV off or app not installed?)" >&2
+    exit 1
+fi
+
+latest=$(gh release view -R "$REPO" --json tagName --jq .tagName)
+echo "installed: $installed"
+echo "latest:    $latest"
+
+if [[ "$installed" == "$latest" ]]; then
+    echo "already up to date"
+    exit 0
+fi
+[[ "${1:-}" == "--check" ]] && exit 0
+
+ipk="NuvioTV-webOS-$latest.ipk"
+digest=$(gh release view "$latest" -R "$REPO" --json assets \
+    --jq ".assets[] | select(.name == \"$ipk\") | .digest")
+if [[ "$digest" != sha256:* ]]; then
+    echo "no $ipk with sha256 digest in release $latest" >&2
+    exit 1
+fi
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+gh release download "$latest" -R "$REPO" -p "$ipk" -D "$tmp"
+echo "${digest#sha256:}  $tmp/$ipk" | sha256sum -c --quiet
+echo "checksum OK"
+
+ares-install -d "$DEVICE" "$tmp/$ipk"
+
+now=$(installed_version)
+if [[ "$now" != "$latest" ]]; then
+    echo "install finished but TV reports version '$now'" >&2
+    exit 1
+fi
+echo "updated $installed -> $now"
+lgtv-toast "Nuvio atualizado para $now" || true
