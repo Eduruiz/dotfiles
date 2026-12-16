@@ -8,3 +8,5 @@ schema_version = 1
 typing_mode = "filter"
 # Each folder keeps its own view and sort
 remember_folder_views = true
+# Status bar always visible, with item count and free space
+always_show_status_bar = true
