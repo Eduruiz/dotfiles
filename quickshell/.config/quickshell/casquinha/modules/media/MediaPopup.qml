@@ -549,38 +549,46 @@ PopupWindow {
             }
 
             // ---- Key hints (quiet, over the visualizer) ----
-            Row {
-                Layout.alignment: Qt.AlignHCenter
-                spacing: 14
-                opacity: 0.75
+            // Wrapped in a full-width Item so a row wider than the card (more
+            // hints with several players) can't stretch the whole layout
+            Item {
+                Layout.fillWidth: true
+                implicitHeight: hints.implicitHeight
 
-                Repeater {
-                    model: [["Space", "Play"], ["←→ hl", "Seek"], ["↑↓ kj", "Volume"], ["N P", "Next/prev"], ["S R", "Shuffle/repeat"]].concat(MediaService.players.length > 1 ? [["Tab", "Player"]] : [])
-                    Row {
-                        required property var modelData
-                        spacing: 5
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: keyLabel.implicitWidth + 10
-                            height: keyLabel.implicitHeight + 4
-                            radius: 6
-                            color: Qt.alpha(pal.accent, 0.16)
+                Row {
+                    id: hints
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 12
+                    opacity: 0.75
+
+                    Repeater {
+                        model: [["Space", "Play"], ["←→ hl", "Seek"], ["↑↓ kj", "Volume"], ["N P", "Skip"], ["S R", "Modes"]].concat(MediaService.players.length > 1 ? [["Tab", "Player"]] : [])
+                        Row {
+                            required property var modelData
+                            spacing: 5
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: keyLabel.implicitWidth + 10
+                                height: keyLabel.implicitHeight + 4
+                                radius: 6
+                                color: Qt.alpha(pal.accent, 0.16)
+                                Text {
+                                    id: keyLabel
+                                    anchors.centerIn: parent
+                                    text: parent.parent.modelData[0]
+                                    color: pal.accent
+                                    font.family: Theme.fontText
+                                    font.pixelSize: Theme.fontSize - 5
+                                    font.weight: Font.Bold
+                                }
+                            }
                             Text {
-                                id: keyLabel
-                                anchors.centerIn: parent
-                                text: parent.parent.modelData[0]
-                                color: pal.accent
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: parent.modelData[1]
+                                color: Qt.alpha(Theme.text, 0.7)
                                 font.family: Theme.fontText
                                 font.pixelSize: Theme.fontSize - 5
-                                font.weight: Font.Bold
                             }
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: parent.modelData[1]
-                            color: Qt.alpha(Theme.text, 0.7)
-                            font.family: Theme.fontText
-                            font.pixelSize: Theme.fontSize - 5
                         }
                     }
                 }
